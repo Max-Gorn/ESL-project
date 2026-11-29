@@ -4,6 +4,7 @@
 #include "nrfx_pwm.h"
 #include "app_error.h"
 
+#include "app_config.h"
 #include "led_controller.h"
 
 #define TOTAL_STEPS (RAMP_STEPS * 2U)
