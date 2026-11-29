@@ -2,30 +2,52 @@
 
 #include "pca10059.h"
 #include "nrfx_pwm.h"
-#include "nrfx_systick.h"
+#include "app_error.h"
 
-#include "app_config.h"
 #include "led_controller.h"
 
-#define PWM_TOP_VALUE 1000
-#define RAMP_STEPS 25
-#define TOTAL_STEPS (25 * 2)
-static nrfx_pwm_t m_pwm0 = NRFX_PWM_INSTANCE(0);
+#define TOTAL_STEPS (RAMP_STEPS * 2U)
 
-static nrf_pwm_values_individual_t m_seq_values[TOTAL_STEPS];
+static nrfx_pwm_t pwm0 = NRFX_PWM_INSTANCE(0);
+static nrf_pwm_values_individual_t pwm_values[TOTAL_STEPS];
+static bool pwm_started = false;
 
-static uint16_t m_blink_step_delay = 0;
+static void hsv_to_pwm_ticks(
+    hsv_model_t *hsv_color,
+    uint16_t *red_out,
+    uint16_t *green_out,
+    uint16_t *blue_out
+);
 
-static nrf_pwm_sequence_t m_seq = {
-    .values.p_individual = m_seq_values,
-    .length = NRF_PWM_VALUES_LENGTH(m_seq_values),
+static nrf_pwm_sequence_t pwm_seq = {
+    .values.p_individual = pwm_values,
+    .length = NRF_PWM_VALUES_LENGTH(pwm_values),
     .repeats = 0,
     .end_delay = 0
 };
 
-static void hsv_to_pwm_ticks(uint16_t h, uint8_t s, uint8_t v, uint16_t *r_out, uint16_t *g_out, uint16_t *b_out);
+static void pwm_start(void)
+{
+    ret_code_t err_code = nrfx_pwm_simple_playback(
+        &pwm0,
+        &pwm_seq,
+        1,
+        NRFX_PWM_FLAG_LOOP
+    );
+    APP_ERROR_CHECK(err_code);
+    pwm_started = true;
+}
 
-void led_ctrl_init()
+static void pwm_stop(void)
+{
+    if (pwm_started)
+    {
+        nrfx_pwm_stop(&pwm0, true);
+        pwm_started = false;
+    }
+}
+
+void led_ctrl_init(void)
 {
     nrfx_pwm_config_t const config = {
         .output_pins = {
@@ -42,95 +64,146 @@ void led_ctrl_init()
         .step_mode = NRF_PWM_STEP_AUTO
     };
 
-    nrfx_pwm_init(&m_pwm0, &config, NULL);
+    ret_code_t err_code = nrfx_pwm_init(&pwm0, &config, NULL);
+    APP_ERROR_CHECK(err_code);
 
-    nrfx_pwm_simple_playback(&m_pwm0, &m_seq, 1, NRFX_PWM_FLAG_LOOP);
+    pwm_start();
 }
 
 void led_ctrl_set_led1_brightness(uint8_t brightness)
 {
-    uint16_t ticks = (uint16_t)((brightness * PWM_TOP_VALUE) / 100);
-
-    if (m_blink_step_delay != 0)
+    if (brightness > 100U)
     {
-        m_blink_step_delay = 0;
-        nrfx_pwm_stop(&m_pwm0, true);
-        m_seq.repeats = 0;
-        nrfx_pwm_simple_playback(&m_pwm0, &m_seq, 1, NRFX_PWM_FLAG_LOOP);
+        brightness = 100U;
     }
 
-    for (uint8_t i = 0; i < TOTAL_STEPS; i++)
+    uint16_t ticks = ((uint32_t)brightness * PWM_TOP_VALUE) / 100U;
+
+    pwm_stop();
+
+    for (uint16_t i = 0; i < TOTAL_STEPS; i++)
     {
-        m_seq_values[i].channel_0 = ticks;
+        pwm_values[i].channel_0 = ticks;
     }
+
+    pwm_seq.repeats = 0;
+    pwm_start();
 }
 
-void led_ctrl_start_blink_led1(uint16_t step_delay_ms)
+void led_ctrl_start_blink_led1(uint16_t repeat_count)
 {
-    if (step_delay_ms == 0)
+    if (repeat_count == 0)
     {
         led_ctrl_set_led1_brightness(0);
         return;
     }
 
-    m_blink_step_delay = step_delay_ms;
+    pwm_stop();
 
-    for (uint8_t i = 0; i < TOTAL_STEPS; i++)
+    for (uint16_t i = 0; i < TOTAL_STEPS; i++)
     {
         if (i < RAMP_STEPS)
-            m_seq_values[i].channel_0 = (PWM_TOP_VALUE * i) / RAMP_STEPS;
+            pwm_values[i].channel_0 = (PWM_TOP_VALUE * i) / RAMP_STEPS;
         else
-            m_seq_values[i].channel_0 = (PWM_TOP_VALUE * (TOTAL_STEPS - i)) / RAMP_STEPS;
+            pwm_values[i].channel_0 = (PWM_TOP_VALUE * (TOTAL_STEPS - i)) / RAMP_STEPS;
     }
 
-    nrfx_pwm_stop(&m_pwm0, true);
-    m_seq.repeats = m_blink_step_delay - 1;
-    nrfx_pwm_simple_playback(&m_pwm0, &m_seq, 1, NRFX_PWM_FLAG_LOOP);
+    pwm_seq.repeats = repeat_count - 1U;
+    pwm_start();
 }
 
-void led_ctrl_set_hsv(uint16_t h, uint8_t s, uint8_t v)
+void led_ctrl_set_hsv(hsv_model_t *hsv_color)
 {
-    uint16_t r, g, b;
-    hsv_to_pwm_ticks(h, s, v, &r, &g, &b);
+    uint16_t red;
+    uint16_t green;
+    uint16_t blue;
 
-    for (uint8_t i = 0; i < TOTAL_STEPS; i++)
+    // Boundary values check
+    // -------------------------------
+    if (hsv_color->saturation > 100U)
     {
-        m_seq_values[i].channel_1 = r;
-        m_seq_values[i].channel_2 = g;
-        m_seq_values[i].channel_3 = b;
+        hsv_color->saturation = 100U;
+    }
+
+    if (hsv_color->value > 100U)
+    {
+        hsv_color->value = 100U;
+    }
+
+    hsv_color->hue %= 360U;
+    // -------------------------------
+
+    hsv_to_pwm_ticks(hsv_color, &red, &green, &blue);
+
+    for (uint16_t i = 0; i < TOTAL_STEPS; i++)
+    {
+        pwm_values[i].channel_1 = red;
+        pwm_values[i].channel_2 = green;
+        pwm_values[i].channel_3 = blue;
     }
 }
 
-static void hsv_to_pwm_ticks(uint16_t h, uint8_t s, uint8_t v, uint16_t *r_out, uint16_t *g_out, uint16_t *b_out)
+static void hsv_to_pwm_ticks(
+    hsv_model_t *hsv_color,
+    uint16_t *red_out,
+    uint16_t *green_out,
+    uint16_t *blue_out)
 {
-    if (s == 0)
+    uint32_t region;
+    uint32_t remainder;
+    uint32_t p;
+    uint32_t q;
+    uint32_t t;
+
+    uint32_t red;
+    uint32_t green;
+    uint32_t blue;
+
+    if (hsv_color->saturation == 0U)
     {
-        uint16_t val = (v * PWM_TOP_VALUE) / 100;
-        *r_out = val;
-        *g_out = val;
-        *b_out = val;
+        uint16_t value_ticks = ((uint32_t)hsv_color->value * PWM_TOP_VALUE) / 100U;
+
+        *red_out = value_ticks;
+        *green_out = value_ticks;
+        *blue_out = value_ticks;
         return;
     }
 
-    uint8_t region = h / 60;
-    uint16_t remainder = (h % 60) * 100 / 60;
+    region = hsv_color->hue / 60U;
+    remainder = ((uint32_t)(hsv_color->hue % 60U) * 100U) / 60U;
 
-    uint32_t p = (v * (100 - s)) / 100;
-    uint32_t q = (v * (100 - ((s * remainder) / 100))) / 100;
-    uint32_t t = (v * (100 - ((s * (100 - remainder)) / 100))) / 100;
+    p = ((uint32_t)hsv_color->value * (100U - hsv_color->saturation)) / 100U;
+    q = ((uint32_t)hsv_color->value * (100U - (((uint32_t)hsv_color->saturation * remainder) / 100U))) / 100U;
+    t = ((uint32_t)hsv_color->value * (100U - (((uint32_t)hsv_color->saturation * (100U - remainder)) / 100U))) / 100U;
 
-    uint32_t r = 0, g = 0, b = 0;
     switch (region)
     {
-        case 0: r = v; g = t; b = p; break;
-        case 1: r = q; g = v; b = p; break;
-        case 2: r = p; g = v; b = t; break;
-        case 3: r = p; g = q; b = v; break;
-        case 4: r = t; g = p; b = v; break;
-        default: r = v; g = p; b = q; break;
+        case 0:
+            red = hsv_color->value; green = t; blue = p;
+            break;
+
+        case 1:
+            red = q; green = hsv_color->value; blue = p;
+            break;
+
+        case 2:
+            red = p; green = hsv_color->value; blue = t;
+            break;
+
+        case 3:
+            red = p; green = q; blue = hsv_color->value;
+            break;
+
+        case 4:
+            red = t; green = p; blue = hsv_color->value;
+            break;
+
+        default:
+            red = hsv_color->value; green = p; blue = q;
+            break;
     }
 
-    *r_out = (uint16_t)((r * PWM_TOP_VALUE) / 100);
-    *g_out = (uint16_t)((g * PWM_TOP_VALUE) / 100);
-    *b_out = (uint16_t)((b * PWM_TOP_VALUE) / 100);
+    *red_out = (red * PWM_TOP_VALUE) / 100U;
+    *green_out = (green * PWM_TOP_VALUE) / 100U;
+    *blue_out = (blue * PWM_TOP_VALUE) / 100U;
 }

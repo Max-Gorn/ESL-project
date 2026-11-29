@@ -1,16 +1,34 @@
 #ifndef APP_CONFIG_H
 #define APP_CONFIG_H
 
-// Blink
-#define BLINK_SEQUENCE { 6, 6, 1, 1 } // ID: #xxxx
-#define BLINK_DELAY_MS 500
+// Main
+#define DONGLE_ID { 6, 6, 1, 1 } // ID: #xxxx
+#define MOD_STEP_DELAY 20
+
+// Modes indication
+#define INDICATION_NO_INPUT_BRIGHTNESS 0
+#define INDICATION_HUE_BLINK_STEP_DELAY 60
+#define INDICATION_SATURATION_BLINK_STEP_DELAY 20
+#define INDICATION_VALUE_BRIGHTNESS 100
+
+
+// HSV
+#define HSV_DEFAULT_HUE(first_digit, second_digit) (360 * (first_digit * 10 + second_digit) / 100.0)
+#define HSV_DEFAULT_SATURATION 100
+#define HSV_DEFAULT_VALUE 100
 
 // Button
-#define DEBOUNCE_DELAY_US 50000
-#define DOUBLE_CLICK_PENDING_PERIOD_MS 250
+#define DEBOUNCE_DELAY 50
+#define DOUBLE_CLICK_DELAY 300
+#define LONG_PRESS_DELAY 500
 
-// PWM
-#define MODIFICATION_STEP_DELAY_US 3000
+// SCHEDULER
+#define SCHED_MAX_EVENT_DATA_SIZE sizeof(button_event_t)
+#define SCHED_QUEUE_SIZE 10
+
+// LED CONTROLLER
+#define PWM_TOP_VALUE 1000
+#define RAMP_STEPS 25
 
 
 #define GPIOTE_ENABLED 1

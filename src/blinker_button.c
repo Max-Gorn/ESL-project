@@ -1,7 +1,9 @@
 #include <stdbool.h>
 #include "pca10059.h"
 #include "nrfx_gpiote.h"
-#include "nrfx_systick.h"
+#include "app_timer.h"
+#include "nrf_drv_clock.h"
+#include "app_scheduler.h"
 
 #define NRF_LOG_MODULE_NAME button
 #include "nrf_log.h"
@@ -10,129 +12,211 @@ NRF_LOG_MODULE_REGISTER();
 #include "app_config.h"
 #include "blinker_button.h"
 
-#define DOUBLE_CLICK_PENDING_PERIOD_US (DOUBLE_CLICK_PENDING_PERIOD_MS * 1000UL)
+#define DEBOUNCE_TICKS APP_TIMER_TICKS(DEBOUNCE_DELAY)
+#define DOUBLE_CLICK_TICKS APP_TIMER_TICKS(DOUBLE_CLICK_DELAY)
+#define LONG_PRESS_TICKS APP_TIMER_TICKS(LONG_PRESS_DELAY)
 
-typedef enum button_state {
-    IDLE,
-    FIRST_CLICK,
-    HOLD,
-    WAITING_SECOND_CLICK,
-    SECOND_CLICK
+#define BUTTON_PRESSED() (nrf_gpio_pin_read(BUTTON_1) == BUTTONS_ACTIVE_STATE)
+
+typedef enum
+{
+    BTN_STATE_IDLE,
+    BTN_STATE_DEBOUNCE,
+    BTN_STATE_PRESSED,
+    BTN_STATE_WAIT_SECOND_CLICK,
+    BTN_STATE_DEBOUNCE_SECOND,
+    BTN_STATE_DOUBLE_PRESSED,
+    BTN_STATE_LONG_PRESSED,
 } button_state_t;
 
-static nrfx_systick_state_t debounce_timer;
-static nrfx_systick_state_t double_click_timer;
+APP_TIMER_DEF(button_timer_id);
 
-static volatile bool button_event_pending = false;
-static button_state_t state = IDLE;
+static volatile button_state_t button_state = BTN_STATE_IDLE;
+static button_event_handler_t scheduler_event_handler = NULL;
 
-void button_event_handler(nrfx_gpiote_pin_t pin, nrf_gpiote_polarity_t polarity);
+static void button_timer_handler(void *p_context);
+static void button_gpiote_handler(
+    nrfx_gpiote_pin_t pin,
+    nrf_gpiote_polarity_t action
+);
 
-void setup_button()
+static void send_button_event(button_event_t event)
 {
-    nrfx_gpiote_in_config_t in_config = NRFX_GPIOTE_CONFIG_IN_SENSE_HITOLO(true);
-    in_config.pull = NRF_GPIO_PIN_PULLUP;
+    if (scheduler_event_handler == NULL)
+    {
+        return;
+    }
 
-    nrfx_err_t err_code = nrfx_gpiote_init();
-    NRFX_ASSERT(err_code == NRFX_SUCCESS);
+    ret_code_t err_code = app_sched_event_put(
+        &event,
+        sizeof(event),
+        scheduler_event_handler
+    );
+    APP_ERROR_CHECK(err_code);
+}
 
-    err_code = nrfx_gpiote_in_init(BUTTON_1, &in_config, button_event_handler);
-    NRFX_ASSERT(err_code == NRFX_SUCCESS);
-    
+static void enable_button_interrupt(void)
+{
     nrfx_gpiote_in_event_enable(BUTTON_1, true);
 }
 
-button_click_t read_button_state()
+static void button_timer_handler(void *p_context)
 {
-    switch (state)
+    (void)p_context;
+
+    switch (button_state)
     {
-        case IDLE:
-            // Button event pending process
-            if (button_event_pending)
+        case BTN_STATE_DEBOUNCE:
+            if (BUTTON_PRESSED())
             {
-                button_event_pending = false;
-                state = FIRST_CLICK;
-                NRF_LOG_INFO("IDLE -> FIRST_CLICK");
-                nrfx_systick_get(&debounce_timer);
+                button_state = BTN_STATE_PRESSED;
+
+                APP_ERROR_CHECK(app_timer_start(
+                    button_timer_id,
+                    LONG_PRESS_TICKS - DEBOUNCE_TICKS,
+                    NULL
+                ));
+            }
+            else
+            {
+                button_state = BTN_STATE_IDLE;
             }
             break;
 
-        case FIRST_CLICK:
-            // Debouncing
-            if (nrfx_systick_test(&debounce_timer, DEBOUNCE_DELAY_US))
+        case BTN_STATE_PRESSED:
+            if (BUTTON_PRESSED())
             {
-                nrfx_gpiote_in_event_enable(BUTTON_1, true);
-
-                if (nrf_gpio_pin_read(BUTTON_1) != BUTTONS_ACTIVE_STATE)
-                {
-                    state = IDLE;
-                    NRF_LOG_INFO("FIRST_CLICK -> IDLE");
-                    break;
-                }
-                state = HOLD;
-                NRF_LOG_INFO("FIRST_CLICK -> HOLD");
-                nrfx_systick_get(&double_click_timer);
-                return CLICK;
+                button_state = BTN_STATE_LONG_PRESSED;
+                send_button_event(BTN_EVENT_LONG_PRESS);
+            }
+            else
+            {
+                button_state = BTN_STATE_IDLE;
             }
             break;
-        
-        case HOLD:
-            if (button_event_pending || nrf_gpio_pin_read(BUTTON_1) != BUTTONS_ACTIVE_STATE)
-            {
-                state = WAITING_SECOND_CLICK;
-                NRF_LOG_INFO("HOLD -> WAITING_SECOND_CLICK");
-                break;
-            }
 
-            if (nrfx_systick_test(&double_click_timer, DOUBLE_CLICK_PENDING_PERIOD_US))
-            {
-                return HOLDING;
-            }
-
-            break;
-        
-        case WAITING_SECOND_CLICK:
-            if (nrfx_systick_test(&double_click_timer, DOUBLE_CLICK_PENDING_PERIOD_US))
-            {
-                state = IDLE;
-                NRF_LOG_INFO("WAITING_SECOND_CLICK -> IDLE");
-            }
-
-            // Button event pending process
-            if (button_event_pending)
-            {
-                button_event_pending = false;
-                state = SECOND_CLICK;
-                NRF_LOG_INFO("WAITING_SECOND_CLICK -> SECOND_CLICK");
-                nrfx_systick_get(&debounce_timer);
-            }
-            
+        case BTN_STATE_WAIT_SECOND_CLICK:
+            button_state = BTN_STATE_IDLE;
+            send_button_event(BTN_EVENT_SINGLE_CLICK);
             break;
 
-        case SECOND_CLICK:
-            // Debouncing
-            if (nrfx_systick_test(&debounce_timer, DEBOUNCE_DELAY_US))
+        case BTN_STATE_DEBOUNCE_SECOND:
+            if (BUTTON_PRESSED())
             {
-                nrfx_gpiote_in_event_enable(BUTTON_1, true);
-
-                state = IDLE;
-                if (nrf_gpio_pin_read(BUTTON_1) != BUTTONS_ACTIVE_STATE)
-                {
-                    break;
-                }
-                NRF_LOG_INFO("IDLE -> FIRST_CLICK");
-                return DOUBLE_CLICK;
+                button_state = BTN_STATE_DOUBLE_PRESSED;
+                send_button_event(BTN_EVENT_DOUBLE_CLICK);
             }
+            else
+            {
+                button_state = BTN_STATE_IDLE;
+            }
+            break;
+
+        default:
             break;
     }
-    return NONE;
+
+    enable_button_interrupt();
 }
 
-void button_event_handler(nrfx_gpiote_pin_t pin, nrf_gpiote_polarity_t polarity)
+static void button_gpiote_handler(nrfx_gpiote_pin_t pin, nrf_gpiote_polarity_t action)
 {
-    if (pin == BUTTON_1)
+    (void)pin;
+    (void)action;
+
+    bool is_pressed = BUTTON_PRESSED();
+
+    switch (button_state)
     {
-        nrfx_gpiote_in_event_disable(BUTTON_1);
-        button_event_pending = true;
+        case BTN_STATE_IDLE:
+            if (is_pressed)
+            {
+                nrfx_gpiote_in_event_disable(BUTTON_1);
+                button_state = BTN_STATE_DEBOUNCE;
+                ret_code_t err_code = app_timer_start(
+                    button_timer_id,
+                    DEBOUNCE_TICKS,
+                    NULL
+                );
+                APP_ERROR_CHECK(err_code);
+            }
+            break;
+
+        case BTN_STATE_PRESSED:
+            if (!is_pressed)
+            {
+                APP_ERROR_CHECK(app_timer_stop(button_timer_id));
+                button_state = BTN_STATE_WAIT_SECOND_CLICK;
+                app_timer_start(
+                    button_timer_id,
+                    DOUBLE_CLICK_TICKS,
+                    NULL
+                );
+            }
+            break;
+
+        case BTN_STATE_WAIT_SECOND_CLICK:
+            if (is_pressed)
+            {
+                APP_ERROR_CHECK(app_timer_stop(button_timer_id));
+                nrfx_gpiote_in_event_disable(BUTTON_1);
+                button_state = BTN_STATE_DEBOUNCE_SECOND;
+                ret_code_t err_code = app_timer_start(
+                    button_timer_id,
+                    DEBOUNCE_TICKS,
+                    NULL
+                );
+                APP_ERROR_CHECK(err_code);
+            }
+            break;
+
+        case BTN_STATE_DOUBLE_PRESSED:
+            if (!is_pressed)
+            {
+                button_state = BTN_STATE_IDLE;
+            }
+            break;
+
+        case BTN_STATE_LONG_PRESSED:
+            if (!is_pressed)
+            {
+                button_state = BTN_STATE_IDLE;
+                send_button_event(BTN_EVENT_RELEASE);
+            }
+            break;
+
+        default:
+            break;
     }
+}
+
+void setup_button(button_event_handler_t handler)
+{
+    ret_code_t err_code;
+
+    scheduler_event_handler = handler;
+    err_code = app_timer_create(
+        &button_timer_id,
+        APP_TIMER_MODE_SINGLE_SHOT,
+        button_timer_handler
+    );
+    APP_ERROR_CHECK(err_code);
+
+    if (!nrfx_gpiote_is_init())
+    {
+        err_code = nrfx_gpiote_init();
+        APP_ERROR_CHECK(err_code);
+    }
+
+    nrfx_gpiote_in_config_t in_config = NRFX_GPIOTE_CONFIG_IN_SENSE_TOGGLE(false);
+    in_config.pull = NRF_GPIO_PIN_PULLUP;
+
+    err_code = nrfx_gpiote_in_init(
+        BUTTON_1,
+        &in_config,
+        button_gpiote_handler
+    );
+    APP_ERROR_CHECK(err_code);
+    
+    enable_button_interrupt();
 }

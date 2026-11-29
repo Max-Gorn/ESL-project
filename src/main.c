@@ -3,13 +3,15 @@
 
 #include "pca10059.h"
 #include "nrf_delay.h"
-#include "nrfx_systick.h"
+#include "nrf_drv_clock.h"
+#include "app_timer.h"
+#include "app_scheduler.h"
+#include "nrf_pwr_mgmt.h"
 #include "nrfx_pwm.h"
 
 #include "nrf_log.h"
 #include "nrf_log_ctrl.h"
 #include "nrf_log_default_backends.h"
-
 #include "nrf_log_backend_usb.h"
 
 #include "app_usbd.h"
@@ -19,152 +21,284 @@
 #include "blinker_button.h"
 #include "led_controller.h"
 
-typedef enum input_mode
+#define MOD_STEP_TICKS APP_TIMER_TICKS(MOD_STEP_DELAY)
+
+typedef enum
 {
     NO_INPUT,
     HUE,
     SATURATION,
-    BRIGHTNESS
+    VALUE
 } input_mode_t;
 
-#define DUTY_CHANGE_DELAY_US (DUTY_CHANGE_DELAY_MS * 1000UL)
+APP_TIMER_DEF(step_timer_id);
 
-static nrfx_systick_state_t step_timer; // Добавить тесты таймера для каждого шага изменения у каждого свойства
+static volatile bool step_flag = false;
+static volatile bool double_click_detected = false;
+static volatile bool button_is_long_pressed = false;
+
+static bool step_timer_running = false;
 
 static const uint32_t leds[] = LEDS_LIST;
-static const int blinks_count_list[] = BLINK_SEQUENCE;
-static input_mode_t mode = NO_INPUT;
-static uint16_t hue = 360 * (blinks_count_list[2] * 10 + blinks_count_list[3]) / 100.0;
-static uint8_t saturation = 100;
-static uint8_t value = 100; // brightness
+static const int id_digits_list[] = DONGLE_ID;
+static input_mode_t input_mode = NO_INPUT;
+static hsv_model_t hsv_color = {
+    .hue = HSV_DEFAULT_HUE(id_digits_list[2], id_digits_list[3]),
+    .saturation = HSV_DEFAULT_SATURATION,
+    .value = HSV_DEFAULT_VALUE
+};
+
 static int8_t saturation_step = 1;
 static int8_t value_step = 1;
 
-static void setup();
-static void loop();
-static void leds_init();
-static void logs_init();
+static void setup(void);
+static void loop(void);
+
+static void lfclk_init(void);
+static void leds_init(void);
+static void logs_init(void);
+static void timers_init(void);
+
+static void scheduler_event_handler(void *p_event_data, uint16_t event_size);
+static void step_timer_handler(void * p_context);
+static void update_input_mode(void);
+static void update_hsv(void);
+static void log_hsv(void);
 
 int main(void)
 {
     setup();
+
     while (true)
     {
         loop();
-    }
-}
-
-static void setup()
-{
-    logs_init();
-    leds_init();
-    setup_button();
-    nrfx_systick_init();
-    led_ctrl_init();
-    led_ctrl_set_hsv(hue, saturation, value);
-    NRF_LOG_INFO("h: %d; s: %d; v: %d;", hue, saturation, value);
-    nrfx_systick_get(&step_timer);
-}
-
-static void loop()
-{
-    button_click_t button_state = read_button_state();
-
-    if (button_state == CLICK)
-    {
-        NRF_LOG_INFO("Click");
-    }
-
-    if (button_state == DOUBLE_CLICK)
-    {
-        mode = (mode + 1) % 4;
-        switch (mode)
+        while (NRF_LOG_PROCESS())
         {
-            case NO_INPUT:
-                NRF_LOG_INFO("mode: no input");
-                led_ctrl_set_led1_brightness(0);
-                break;
-
-            case HUE:
-                NRF_LOG_INFO("mode: hue modification");
-                led_ctrl_start_blink_led1(60);
-                break;
-
-            case SATURATION:
-                NRF_LOG_INFO("mode: saturation modification");
-                led_ctrl_start_blink_led1(10);
-                break;
-
-            case BRIGHTNESS:
-                NRF_LOG_INFO("mode: brightness modification");
-                led_ctrl_set_led1_brightness(100);
-                break;
-        }
-    }
-
-    if (button_state == HOLDING && nrfx_systick_test(&step_timer, MODIFICATION_STEP_DELAY_US) && mode != NO_INPUT)
-    {
-        switch (mode)
-        {
-            case NO_INPUT:
-                break;
-
-            case HUE:
-                hue = (hue + 1) % 360;
-                break;
-
-            case SATURATION:
-                if (saturation >= 100)
-                {
-                    saturation_step = -1;
-                }
-                if (saturation <= 0)
-                {
-                    saturation_step = 1;
-                }
-
-                saturation += saturation_step;
-                break;
-
-            case BRIGHTNESS:
-                if (value >= 100)
-                {
-                    value_step = -1;
-                }
-                if (value <= 0)
-                {
-                    value_step = 1;
-                }
-
-                value += value_step;
-                break;
+            LOG_BACKEND_USB_PROCESS();
         }
 
-        NRF_LOG_INFO("h: %d; s: %d; v: %d;", hue, saturation, value);
-        led_ctrl_set_hsv(hue, saturation, value);
-        nrfx_systick_get(&step_timer);
-    }
-
-    while (NRF_LOG_PROCESS())
-    {
         LOG_BACKEND_USB_PROCESS();
+        nrf_pwr_mgmt_run();
     }
-    LOG_BACKEND_USB_PROCESS();
 }
 
-static void logs_init()
+static void setup(void)
 {
-    ret_code_t ret = NRF_LOG_INIT(NULL);
-    APP_ERROR_CHECK(ret);
+    lfclk_init();
+    logs_init();
+
+    APP_ERROR_CHECK(app_timer_init());
+    APP_SCHED_INIT(SCHED_MAX_EVENT_DATA_SIZE, SCHED_QUEUE_SIZE);
+
+    timers_init();
+    leds_init();
+
+    APP_ERROR_CHECK(nrf_pwr_mgmt_init());
+
+    setup_button(scheduler_event_handler);
+
+    led_ctrl_init();
+    led_ctrl_set_hsv(&hsv_color);
+
+    NRF_LOG_INFO("App started");
+    log_hsv();
+}
+
+static void loop(void)
+{
+    app_sched_execute();
+
+    if (double_click_detected)
+    {
+        double_click_detected = false;
+        input_mode = (input_mode_t)((input_mode + 1U) % 4U);
+        update_input_mode();
+    }
+
+    if (button_is_long_pressed && input_mode != NO_INPUT)
+    {
+        if (!step_timer_running)
+        {
+            ret_code_t err_code = app_timer_start(
+                step_timer_id,
+                MOD_STEP_TICKS,
+                NULL
+            );
+            APP_ERROR_CHECK(err_code);
+            step_timer_running = true;
+        }
+    }
+    else if (step_timer_running)
+    {
+        APP_ERROR_CHECK(app_timer_stop(step_timer_id));
+        step_timer_running = false;
+        step_flag = false;
+    }
+
+    if (step_flag)
+    {
+        step_flag = false;
+        update_hsv();
+
+        led_ctrl_set_hsv(&hsv_color);
+        log_hsv();
+    }
+
+    
+}
+
+static void update_input_mode(void)
+{
+    switch (input_mode)
+    {
+        case NO_INPUT:
+            NRF_LOG_INFO("Mode: no input");
+            led_ctrl_set_led1_brightness(INDICATION_NO_INPUT_BRIGHTNESS);
+            break;
+
+        case HUE:
+            NRF_LOG_INFO("Mode: Hue");
+            led_ctrl_start_blink_led1(INDICATION_HUE_BLINK_STEP_DELAY);
+            break;
+
+        case SATURATION:
+            NRF_LOG_INFO("Mode: Saturation");
+            led_ctrl_start_blink_led1(INDICATION_SATURATION_BLINK_STEP_DELAY);
+            break;
+
+        case VALUE:
+            NRF_LOG_INFO("Mode: Value");
+            led_ctrl_set_led1_brightness(INDICATION_VALUE_BRIGHTNESS);
+            break;
+
+        default:
+            break;
+    }
+}
+
+static void update_hsv(void)
+{
+    switch (input_mode)
+    {
+        case HUE:
+            hsv_color.hue = (uint16_t)((hsv_color.hue + 1U) % 360U);
+            break;
+
+        case SATURATION:
+            if (hsv_color.saturation >= 100U)
+            {
+                saturation_step = -1;
+            }
+            else if (hsv_color.saturation == 0U)
+            {
+                saturation_step = 1;
+            }
+
+            hsv_color.saturation = (uint8_t)(
+                (int16_t)hsv_color.saturation + saturation_step
+            );
+            break;
+
+        case VALUE:
+            if (hsv_color.value >= 100U)
+            {
+                value_step = -1;
+            }
+            else if (hsv_color.value == 0U)
+            {
+                value_step = 1;
+            }
+
+            hsv_color.value = (uint8_t)(
+                (int16_t)hsv_color.value + value_step
+            );
+            break;
+
+        case NO_INPUT:
+            break;
+
+        default:
+            break;
+    }
+}
+
+static void scheduler_event_handler(
+    void * p_event_data,
+    uint16_t event_size)
+{
+    button_event_t event = *(button_event_t *)p_event_data;
+
+    (void)event_size;
+
+    switch (event)
+    {
+        case BTN_EVENT_DOUBLE_CLICK:
+            double_click_detected = true;
+            break;
+
+        case BTN_EVENT_LONG_PRESS:
+            button_is_long_pressed = true;
+            break;
+
+        case BTN_EVENT_RELEASE:
+            button_is_long_pressed = false;
+            break;
+
+        case BTN_EVENT_SINGLE_CLICK:
+            break;
+
+        default:
+            break;
+    }
+}
+
+static void step_timer_handler(void *p_context)
+{
+    (void)p_context;
+    step_flag = true;
+}
+
+static void timers_init(void)
+{
+    ret_code_t err_code = app_timer_create(
+        &step_timer_id,
+        APP_TIMER_MODE_REPEATED,
+        step_timer_handler
+    );
+    APP_ERROR_CHECK(err_code);
+}
+
+static void lfclk_init(void)
+{
+    ret_code_t err_code = nrf_drv_clock_init();
+    APP_ERROR_CHECK(err_code);
+    nrf_drv_clock_lfclk_request(NULL);
+    while (!nrf_drv_clock_lfclk_is_running()) {}
+}
+
+static void logs_init(void)
+{
+    ret_code_t err_code = NRF_LOG_INIT(NULL);
+    APP_ERROR_CHECK(err_code);
 
     NRF_LOG_DEFAULT_BACKENDS_INIT();
 }
 
-static void leds_init()
+static void leds_init(void)
 {
-    for (int i = 0; i < LEDS_NUMBER; i++)
+    for (uint32_t i = 0; i < LEDS_NUMBER; i++)
     {
         nrf_gpio_cfg_output(leds[i]);
         nrf_gpio_pin_write(leds[i], !LEDS_ACTIVE_STATE);
     }
+}
+
+static void log_hsv(void)
+{
+    NRF_LOG_INFO(
+        "H: %d; S: %d; V: %d",
+        hsv_color.hue,
+        hsv_color.saturation,
+        hsv_color.value
+    );
 }
