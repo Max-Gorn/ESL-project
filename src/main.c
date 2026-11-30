@@ -18,8 +18,10 @@
 #include "app_usbd_serial_num.h"
 
 #include "app_config.h"
+#include "app_storage.h"
 #include "blinker_button.h"
 #include "led_controller.h"
+#include "hsv.h"
 
 #define MOD_STEP_TICKS APP_TIMER_TICKS(MOD_STEP_DELAY)
 
@@ -40,10 +42,9 @@ static volatile bool button_is_long_pressed = false;
 static bool step_timer_running = false;
 
 static const uint32_t leds[] = LEDS_LIST;
-static const int id_digits_list[] = DONGLE_ID;
 static input_mode_t input_mode = NO_INPUT;
 static hsv_model_t hsv_color = {
-    .hue = HSV_DEFAULT_HUE(id_digits_list[2], id_digits_list[3]),
+    .hue = HSV_DEFAULT_HUE,
     .saturation = HSV_DEFAULT_SATURATION,
     .value = HSV_DEFAULT_VALUE
 };
@@ -98,6 +99,11 @@ static void setup(void)
     setup_button(scheduler_event_handler);
 
     led_ctrl_init();
+
+    if (hsv_storage_load(&hsv_color))
+    {
+        NRF_LOG_INFO("Loaded HSV from flash");
+    };
     led_ctrl_set_hsv(&hsv_color);
 
     NRF_LOG_INFO("App started");
@@ -154,6 +160,7 @@ static void update_input_mode(void)
         case NO_INPUT:
             NRF_LOG_INFO("Mode: no input");
             led_ctrl_set_led1_brightness(INDICATION_NO_INPUT_BRIGHTNESS);
+            hsv_storage_save(&hsv_color);
             break;
 
         case HUE:

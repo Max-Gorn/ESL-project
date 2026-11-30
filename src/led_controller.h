@@ -2,13 +2,7 @@
 #define BLINKER_PWM_H
 
 #include <stdint.h>
-
-typedef struct
-{
-    uint16_t hue;
-    uint8_t saturation;
-    uint8_t value;
-} hsv_model_t;
+#include "hsv.h"
 
 void led_ctrl_init(void);
 void led_ctrl_start_blink_led1(uint16_t repeat_count);

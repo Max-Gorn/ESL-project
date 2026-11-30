@@ -2,7 +2,9 @@
 #define APP_CONFIG_H
 
 // Main
-#define DONGLE_ID { 6, 6, 1, 1 } // ID: #xxxx
+#define DONGLE_ID 6, 6, 1, 1 // ID: #xxxx
+#define CONCAT(x, y) x##y
+
 #define MOD_STEP_DELAY 20
 
 // Modes indication
@@ -13,7 +15,7 @@
 
 
 // HSV
-#define HSV_DEFAULT_HUE(first_digit, second_digit) (360 * (first_digit * 10 + second_digit) / 100.0)
+#define HSV_DEFAULT_HUE (360 * CONCAT(1, 1) / 100.0)
 #define HSV_DEFAULT_SATURATION 100
 #define HSV_DEFAULT_VALUE 100
 
