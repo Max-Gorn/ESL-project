@@ -64,7 +64,7 @@ static void scheduler_event_handler(void *p_event_data, uint16_t event_size);
 static void step_timer_handler(void * p_context);
 static void update_input_mode(void);
 static void update_hsv(void);
-static void log_hsv(void);
+static void log_hsv_data(void);
 
 int main(void)
 {
@@ -102,12 +102,12 @@ static void setup(void)
 
     if (hsv_storage_load(&hsv_color))
     {
-        NRF_LOG_INFO("Loaded HSV from flash");
+        NRF_LOG_INFO("Loaded HSV data from flash");
     };
     led_ctrl_set_hsv(&hsv_color);
 
     NRF_LOG_INFO("App started");
-    log_hsv();
+    log_hsv_data();
 }
 
 static void loop(void)
@@ -147,10 +147,8 @@ static void loop(void)
         update_hsv();
 
         led_ctrl_set_hsv(&hsv_color);
-        log_hsv();
+        log_hsv_data();
     }
-
-    
 }
 
 static void update_input_mode(void)
@@ -161,6 +159,10 @@ static void update_input_mode(void)
             NRF_LOG_INFO("Mode: no input");
             led_ctrl_set_led1_brightness(INDICATION_NO_INPUT_BRIGHTNESS);
             hsv_storage_save(&hsv_color);
+            NRF_LOG_INFO("Saved HSV data");
+            NRF_LOG_INFO("-------------------------");
+            log_hsv_data();
+            NRF_LOG_INFO("-------------------------");
             break;
 
         case HUE:
@@ -300,7 +302,7 @@ static void leds_init(void)
     }
 }
 
-static void log_hsv(void)
+static void log_hsv_data(void)
 {
     NRF_LOG_INFO(
         "H: %d; S: %d; V: %d",
