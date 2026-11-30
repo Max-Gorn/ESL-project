@@ -1,5 +1,6 @@
-#include <string.h>
 #include "app_storage.h"
+
+#include <string.h>
 #include "nrfx_nvmc.h"
 
 #define APP_DATA_PAGES_COUNT 3
@@ -8,24 +9,24 @@
 
 typedef struct __attribute__((aligned(4))) {
     uint32_t validation_region;
-    hsv_model_t hsv;
+    color_hsv_t hsv;
 } flash_record_t;
 
 
-bool hsv_storage_load(hsv_model_t *p_hsv)
+bool hsv_storage_load(color_hsv_t *p_hsv)
 {
     const flash_record_t *p_flash = (const flash_record_t *)APP_DATA_ADDRESS;
 
     if (p_flash->validation_region == VALIDATION_CODE)
     {
-        memcpy(p_hsv, &p_flash->hsv, sizeof(hsv_model_t));
+        memcpy(p_hsv, &p_flash->hsv, sizeof(color_hsv_t));
         return true;
     }
 
     return false;
 }
 
-void hsv_storage_save(const hsv_model_t *p_hsv)
+void hsv_storage_save(const color_hsv_t *p_hsv)
 {
     for (uint32_t i = 0; i < APP_DATA_PAGES_COUNT; i++)
     {
@@ -34,7 +35,7 @@ void hsv_storage_save(const hsv_model_t *p_hsv)
 
     flash_record_t record;
     record.validation_region = VALIDATION_CODE;
-    memcpy(&record.hsv, p_hsv, sizeof(hsv_model_t));
+    memcpy(&record.hsv, p_hsv, sizeof(color_hsv_t));
 
     uint32_t num_words = sizeof(flash_record_t) / sizeof(uint32_t);
 

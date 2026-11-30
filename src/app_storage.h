@@ -2,9 +2,9 @@
 #define APP_STORAGE_H
 
 #include <stdbool.h>
-#include "hsv.h"
+#include "color.h"
 
-bool hsv_storage_load(hsv_model_t * p_hsv);
-void hsv_storage_save(const hsv_model_t * p_hsv);
+bool hsv_storage_load(color_hsv_t * p_hsv);
+void hsv_storage_save(const color_hsv_t * p_hsv);
 
 #endif

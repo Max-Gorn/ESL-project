@@ -4,6 +4,7 @@ OUTPUT_DIRECTORY := _build
 DFU_PACKAGE      := $(OUTPUT_DIRECTORY)/nrf52840_xxaa.dfu
 DFU_PORT         ?= /dev/ttyACM0
 
+ESTC_USB_CLI_ENABLED ?= 0
 
 SDK_ROOT ?= /home/user/devel/esl-nsdk
 PROJ_DIR := .
@@ -61,6 +62,7 @@ SRC_FILES += \
   $(SDK_ROOT)/modules/nrfx/mdk/gcc_startup_nrf52840.S \
   $(SDK_ROOT)/modules/nrfx/mdk/system_nrf52840.c \
   $(PROJ_DIR)/src/main.c \
+  $(PROJ_DIR)/src/color.c \
   $(PROJ_DIR)/src/blinker_button.c \
   $(PROJ_DIR)/src/led_controller.c \
   $(PROJ_DIR)/src/app_storage.c \

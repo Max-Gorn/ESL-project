@@ -19,9 +19,9 @@
 
 #include "app_config.h"
 #include "app_storage.h"
+#include "color.h"
 #include "blinker_button.h"
 #include "led_controller.h"
-#include "hsv.h"
 
 #define MOD_STEP_TICKS APP_TIMER_TICKS(MOD_STEP_DELAY)
 
@@ -43,7 +43,7 @@ static bool step_timer_running = false;
 
 static const uint32_t leds[] = LEDS_LIST;
 static input_mode_t input_mode = NO_INPUT;
-static hsv_model_t hsv_color = {
+static color_hsv_t hsv_color = {
     .hue = HSV_DEFAULT_HUE,
     .saturation = HSV_DEFAULT_SATURATION,
     .value = HSV_DEFAULT_VALUE
