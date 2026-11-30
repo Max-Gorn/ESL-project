@@ -1,4 +1,4 @@
-#include "led_controller.h"
+#include "brd_led_ctrl.h"
 
 #include <stdbool.h>
 
@@ -7,9 +7,9 @@
 #include "app_error.h"
 
 #include "app_config.h"
-#include "color.h"
+#include "utils_color.h"
 
-#define TOTAL_STEPS (RAMP_STEPS * 2U)
+#define TOTAL_STEPS (PWM_RAMP_STEPS * 2U)
 
 static nrfx_pwm_t pwm0 = NRFX_PWM_INSTANCE(0);
 static nrf_pwm_values_individual_t pwm_values[TOTAL_STEPS];
@@ -22,28 +22,10 @@ static nrf_pwm_sequence_t pwm_seq = {
     .end_delay = 0
 };
 
-static void pwm_start(void)
-{
-    ret_code_t err_code = nrfx_pwm_simple_playback(
-        &pwm0,
-        &pwm_seq,
-        1,
-        NRFX_PWM_FLAG_LOOP
-    );
-    APP_ERROR_CHECK(err_code);
-    pwm_started = true;
-}
+static void pwm_start(void);
+static void pwm_stop(void);
 
-static void pwm_stop(void)
-{
-    if (pwm_started)
-    {
-        nrfx_pwm_stop(&pwm0, true);
-        pwm_started = false;
-    }
-}
-
-void led_ctrl_init(void)
+void brd_led_ctrl_init(void)
 {
     nrfx_pwm_config_t const config = {
         .output_pins = {
@@ -66,7 +48,7 @@ void led_ctrl_init(void)
     pwm_start();
 }
 
-void led_ctrl_set_led1_brightness(uint8_t brightness)
+void brd_led_ctrl_set_led1_brightness(uint8_t brightness)
 {
     if (brightness > 100U)
     {
@@ -86,11 +68,11 @@ void led_ctrl_set_led1_brightness(uint8_t brightness)
     pwm_start();
 }
 
-void led_ctrl_start_blink_led1(uint16_t repeat_count)
+void brd_led_ctrl_start_blink_led1(uint16_t repeat_count)
 {
     if (repeat_count == 0)
     {
-        led_ctrl_set_led1_brightness(0);
+        brd_led_ctrl_set_led1_brightness(0);
         return;
     }
 
@@ -98,19 +80,19 @@ void led_ctrl_start_blink_led1(uint16_t repeat_count)
 
     for (uint16_t i = 0; i < TOTAL_STEPS; i++)
     {
-        if (i < RAMP_STEPS)
-            pwm_values[i].channel_0 = (PWM_TOP_VALUE * i) / RAMP_STEPS;
+        if (i < PWM_RAMP_STEPS)
+            pwm_values[i].channel_0 = (PWM_TOP_VALUE * i) / PWM_RAMP_STEPS;
         else
-            pwm_values[i].channel_0 = (PWM_TOP_VALUE * (TOTAL_STEPS - i)) / RAMP_STEPS;
+            pwm_values[i].channel_0 = (PWM_TOP_VALUE * (TOTAL_STEPS - i)) / PWM_RAMP_STEPS;
     }
 
     pwm_seq.repeats = repeat_count - 1U;
     pwm_start();
 }
 
-void led_ctrl_set_hsv(color_hsv_t *hsv_color)
+void brd_led_ctrl_set_hsv(utils_color_hsv_t *hsv_color)
 {
-    color_rgb_t rgb = hsv_to_rgb(hsv_color);
+    utils_color_rgb_t rgb = utils_color_hsv_to_rgb(hsv_color);
 
     // Validation
     // -------------------------------
@@ -132,5 +114,26 @@ void led_ctrl_set_hsv(color_hsv_t *hsv_color)
         pwm_values[i].channel_1 = (rgb.red * PWM_TOP_VALUE) / 255U;
         pwm_values[i].channel_2 = (rgb.green * PWM_TOP_VALUE) / 255U;
         pwm_values[i].channel_3 = (rgb.blue * PWM_TOP_VALUE) / 255U;
+    }
+}
+
+static void pwm_start(void)
+{
+    ret_code_t err_code = nrfx_pwm_simple_playback(
+        &pwm0,
+        &pwm_seq,
+        1,
+        NRFX_PWM_FLAG_LOOP
+    );
+    APP_ERROR_CHECK(err_code);
+    pwm_started = true;
+}
+
+static void pwm_stop(void)
+{
+    if (pwm_started)
+    {
+        nrfx_pwm_stop(&pwm0, true);
+        pwm_started = false;
     }
 }

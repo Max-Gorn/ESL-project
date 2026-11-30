@@ -1,10 +1,10 @@
-#include "color.h"
+#include "utils_color.h"
 
 #include <stdint.h>
 
-color_rgb_t hsv_to_rgb(color_hsv_t *hsv)
+utils_color_rgb_t utils_color_hsv_to_rgb(utils_color_hsv_t *hsv)
 {
-    color_rgb_t rgb = {0, 0, 0};
+    utils_color_rgb_t rgb = {0, 0, 0};
 
     // Validation
     if (hsv->hue >= 360) hsv->hue %= 360;

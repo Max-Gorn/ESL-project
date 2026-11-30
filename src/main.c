@@ -2,28 +2,23 @@
 #include <stdbool.h>
 
 #include "pca10059.h"
-#include "nrf_delay.h"
 #include "nrf_drv_clock.h"
 #include "app_timer.h"
 #include "app_scheduler.h"
 #include "nrf_pwr_mgmt.h"
-#include "nrfx_pwm.h"
 
 #include "nrf_log.h"
 #include "nrf_log_ctrl.h"
 #include "nrf_log_default_backends.h"
 #include "nrf_log_backend_usb.h"
 
-#include "app_usbd.h"
-#include "app_usbd_serial_num.h"
-
 #include "app_config.h"
-#include "app_storage.h"
-#include "color.h"
-#include "blinker_button.h"
-#include "led_controller.h"
+#include "brd_button.h"
+#include "brd_led_ctrl.h"
+#include "data_storage.h"
+#include "utils_color.h"
 
-#define MOD_STEP_TICKS APP_TIMER_TICKS(MOD_STEP_DELAY)
+#define MOD_STEP_TICKS APP_TIMER_TICKS(HSV_STEP_DELAY)
 
 typedef enum
 {
@@ -43,7 +38,7 @@ static bool step_timer_running = false;
 
 static const uint32_t leds[] = LEDS_LIST;
 static input_mode_t input_mode = NO_INPUT;
-static color_hsv_t hsv_color = {
+static utils_color_hsv_t hsv_color = {
     .hue = HSV_DEFAULT_HUE,
     .saturation = HSV_DEFAULT_SATURATION,
     .value = HSV_DEFAULT_VALUE
@@ -96,15 +91,15 @@ static void setup(void)
 
     APP_ERROR_CHECK(nrf_pwr_mgmt_init());
 
-    setup_button(scheduler_event_handler);
+    brd_button_init(scheduler_event_handler);
 
-    led_ctrl_init();
+    brd_led_ctrl_init();
 
-    if (hsv_storage_load(&hsv_color))
+    if (data_storage_load(&hsv_color))
     {
         NRF_LOG_INFO("Loaded HSV data from flash");
     };
-    led_ctrl_set_hsv(&hsv_color);
+    brd_led_ctrl_set_hsv(&hsv_color);
 
     NRF_LOG_INFO("App started");
     log_hsv_data();
@@ -146,7 +141,7 @@ static void loop(void)
         step_flag = false;
         update_hsv();
 
-        led_ctrl_set_hsv(&hsv_color);
+        brd_led_ctrl_set_hsv(&hsv_color);
         log_hsv_data();
     }
 }
@@ -157,8 +152,8 @@ static void update_input_mode(void)
     {
         case NO_INPUT:
             NRF_LOG_INFO("Mode: no input");
-            led_ctrl_set_led1_brightness(INDICATION_NO_INPUT_BRIGHTNESS);
-            hsv_storage_save(&hsv_color);
+            brd_led_ctrl_set_led1_brightness(INDICATION_NO_INPUT_BRIGHTNESS);
+            data_storage_save(&hsv_color);
             NRF_LOG_INFO("Saved HSV data");
             NRF_LOG_INFO("-------------------------");
             log_hsv_data();
@@ -167,17 +162,17 @@ static void update_input_mode(void)
 
         case HUE:
             NRF_LOG_INFO("Mode: Hue");
-            led_ctrl_start_blink_led1(INDICATION_HUE_BLINK_STEP_DELAY);
+            brd_led_ctrl_start_blink_led1(INDICATION_HUE_BLINK_STEP_DELAY);
             break;
 
         case SATURATION:
             NRF_LOG_INFO("Mode: Saturation");
-            led_ctrl_start_blink_led1(INDICATION_SATURATION_BLINK_STEP_DELAY);
+            brd_led_ctrl_start_blink_led1(INDICATION_SATURATION_BLINK_STEP_DELAY);
             break;
 
         case VALUE:
             NRF_LOG_INFO("Mode: Value");
-            led_ctrl_set_led1_brightness(INDICATION_VALUE_BRIGHTNESS);
+            brd_led_ctrl_set_led1_brightness(INDICATION_VALUE_BRIGHTNESS);
             break;
 
         default:

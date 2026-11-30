@@ -62,15 +62,18 @@ SRC_FILES += \
   $(SDK_ROOT)/modules/nrfx/mdk/gcc_startup_nrf52840.S \
   $(SDK_ROOT)/modules/nrfx/mdk/system_nrf52840.c \
   $(PROJ_DIR)/src/main.c \
-  $(PROJ_DIR)/src/color.c \
-  $(PROJ_DIR)/src/blinker_button.c \
-  $(PROJ_DIR)/src/led_controller.c \
-  $(PROJ_DIR)/src/app_storage.c \
+  $(PROJ_DIR)/src/board/brd_button.c \
+  $(PROJ_DIR)/src/board/brd_led_ctrl.c \
+  $(PROJ_DIR)/src/app/data_storage.c \
+  $(PROJ_DIR)/src/utils/utils_color.c \
 
 # Include folders common to all targets
 INC_FOLDERS += \
-  $(PROJ_DIR) \
   $(PROJ_DIR)/config \
+  $(PROJ_DIR)/src \
+  $(PROJ_DIR)/src/board \
+  $(PROJ_DIR)/src/app \
+  $(PROJ_DIR)/src/utils \
   $(SDK_ROOT)/components \
   $(SDK_ROOT)/components/boards \
   $(SDK_ROOT)/components/drivers_nrf/nrf_soc_nosd \
