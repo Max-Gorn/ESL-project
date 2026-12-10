@@ -14,9 +14,11 @@
 
 #include "app_config.h"
 #include "brd_button.h"
+#include "brd_cli.h"
 #include "brd_led_ctrl.h"
 #include "data_storage.h"
 #include "utils_color.h"
+#include "utils_cmd.h"
 
 #define MOD_STEP_TICKS APP_TIMER_TICKS(HSV_STEP_DELAY)
 
@@ -68,12 +70,6 @@ int main(void)
     while (true)
     {
         loop();
-        while (NRF_LOG_PROCESS())
-        {
-            LOG_BACKEND_USB_PROCESS();
-        }
-
-        LOG_BACKEND_USB_PROCESS();
         nrf_pwr_mgmt_run();
     }
 }
@@ -103,6 +99,11 @@ static void setup(void)
 
     NRF_LOG_INFO("App started");
     log_hsv_data();
+
+    brd_cli_init();
+    brd_cli_start();
+
+    cmd_hsv_color = &hsv_color;
 }
 
 static void loop(void)
@@ -144,6 +145,8 @@ static void loop(void)
         brd_led_ctrl_set_hsv(&hsv_color);
         log_hsv_data();
     }
+
+    brd_cli_process();
 }
 
 static void update_input_mode(void)

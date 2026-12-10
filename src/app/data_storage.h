@@ -7,4 +7,4 @@
 bool data_storage_load(utils_color_hsv_t * p_hsv);
 void data_storage_save(const utils_color_hsv_t * p_hsv);
 
-#endif
+#endif // DATA_STORAGE_H

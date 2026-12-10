@@ -61,3 +61,56 @@ utils_color_rgb_t utils_color_hsv_to_rgb(utils_color_hsv_t *hsv)
 
     return rgb;
 }
+
+utils_color_hsv_t utils_color_rgb_to_hsv(utils_color_rgb_t *rgb)
+{
+    utils_color_hsv_t hsv = {0, 0, 0};
+
+    uint8_t r = rgb->red;
+    uint8_t g = rgb->green;
+    uint8_t b = rgb->blue;
+
+    uint8_t max_val = r;
+    if (g > max_val) max_val = g;
+    if (b > max_val) max_val = b;
+
+    uint8_t min_val = r;
+    if (g < min_val) min_val = g;
+    if (b < min_val) min_val = b;
+
+    uint8_t delta = max_val - min_val;
+
+    hsv.value = (uint8_t)(((uint32_t)max_val * 100 + 127) / 255);
+
+    if (delta == 0)
+    {
+        hsv.hue = 0;
+        hsv.saturation = 0;
+        return hsv;
+    }
+
+    hsv.saturation = (uint8_t)(((uint32_t)delta * 100 + (max_val / 2)) / max_val);
+
+    int32_t hue = 0;
+    if (max_val == r)
+    {
+        hue = ((int32_t)(g - b) * 60 + (g >= b ? delta / 2 : -(delta / 2))) / delta;
+    }
+    else if (max_val == g)
+    {
+        hue = 120 + ((int32_t)(b - r) * 60 + (b >= r ? delta / 2 : -(delta / 2))) / delta;
+    }
+    else
+    {
+        hue = 240 + ((int32_t)(r - g) * 60 + (r >= g ? delta / 2 : -(delta / 2))) / delta;
+    }
+
+    if (hue < 0)
+    {
+        hue += 360;
+    }
+
+    hsv.hue = (uint16_t)(hue % 360);
+
+    return hsv;
+}

@@ -18,5 +18,6 @@ typedef struct
 } utils_color_rgb_t;
 
 utils_color_rgb_t utils_color_hsv_to_rgb(utils_color_hsv_t *hsv);
+utils_color_hsv_t utils_color_rgb_to_hsv(utils_color_rgb_t *hsv);
 
-#endif
+#endif // UTILS_COLOR_H
