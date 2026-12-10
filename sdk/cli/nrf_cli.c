@@ -3689,6 +3689,7 @@ NRF_CLI_CREATE_STATIC_SUBCMD_SET(m_sub_resize)
 
 NRF_CLI_CMD_REGISTER(clear,     NULL,           NRF_CLI_HELP_CLEAR,     nrf_cli_cmd_clear);
 NRF_CLI_CMD_REGISTER(cli,       &m_sub_cli,     NRF_CLI_HELP_CLI,       nrf_cli_cmd_cli);
+
 #if NRF_MODULE_ENABLED(NRF_CLI_HISTORY)
 NRF_CLI_CMD_REGISTER(history,   NULL,           NRF_CLI_HELP_HISTORY,   nrf_cli_cmd_history);
 #endif

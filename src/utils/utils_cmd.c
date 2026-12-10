@@ -163,8 +163,23 @@ static void cmd_hsv(nrf_cli_t const * p_cli, size_t argc, char **argv)
     nrf_cli_print(p_cli, "Color set to H=%d S=%d V=%d", cmd_hsv_color->hue, cmd_hsv_color->saturation, cmd_hsv_color->value);
 }
 
+static void cmd_help(nrf_cli_t const * p_cli, size_t argc, char **argv)
+{
+    if (nrf_cli_help_requested(p_cli))
+    {
+        nrf_cli_help_print(p_cli, NULL, 0);
+        return;
+    }
+
+    nrf_cli_print(p_cli, "Command list:");
+    nrf_cli_print(p_cli, "  RGB: Set RGB color");
+    nrf_cli_print(p_cli, "  HSV: Set HSV color");
+    nrf_cli_print(p_cli, "  help: Print all commands");
+}
+
 /**
  * @brief Command set array
  * */
-NRF_CLI_CMD_REGISTER(RGB, NULL, "RGB", cmd_rgb);
-NRF_CLI_CMD_REGISTER(HSV, NULL, "HSV", cmd_hsv);
+NRF_CLI_CMD_REGISTER(RGB, NULL, "Set RGB color", cmd_rgb);
+NRF_CLI_CMD_REGISTER(HSV, NULL, "Set HSV color", cmd_hsv);
+NRF_CLI_CMD_REGISTER(help, NULL, "Print all commands", cmd_help);
