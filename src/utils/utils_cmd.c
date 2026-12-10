@@ -172,8 +172,8 @@ static void cmd_help(nrf_cli_t const * p_cli, size_t argc, char **argv)
     }
 
     nrf_cli_print(p_cli, "Command list:");
-    nrf_cli_print(p_cli, "  RGB: Set RGB color");
-    nrf_cli_print(p_cli, "  HSV: Set HSV color");
+    nrf_cli_print(p_cli, "  RGB <red> <green> <blue>: Set RGB color");
+    nrf_cli_print(p_cli, "  HSV <hue> <saturation> <value>: Set HSV color");
     nrf_cli_print(p_cli, "  help: Print all commands");
 }
 
