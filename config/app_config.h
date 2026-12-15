@@ -32,4 +32,38 @@
 #define SCHED_MAX_EVENT_DATA_SIZE sizeof(button_event_t)
 #define SCHED_QUEUE_SIZE 10
 
+#if ESTC_USB_CLI_ENABLED
+    #ifndef NRF_CLI_ENABLED
+    #define NRF_CLI_ENABLED 1
+    #endif
+
+    #ifndef NRF_CLI_CDC_ACM_ENABLED
+    #define NRF_CLI_CDC_ACM_ENABLED 1
+    #endif
+
+    #ifndef APP_USBD_CONFIG_EVENT_QUEUE_ENABLE
+    #define APP_USBD_CONFIG_EVENT_QUEUE_ENABLE 0
+    #endif
+
+    #ifndef LOG_BACKEND_USB_ENABLED
+    #define LOG_BACKEND_USB_ENABLED 0
+    #endif
+#else
+    #ifndef NRF_CLI_ENABLED
+    #define NRF_CLI_ENABLED 0
+    #endif
+
+    #ifndef NRF_CLI_CDC_ACM_ENABLED
+    #define NRF_CLI_CDC_ACM_ENABLED 0
+    #endif
+
+    #ifndef APP_USBD_CONFIG_EVENT_QUEUE_ENABLE
+    #define APP_USBD_CONFIG_EVENT_QUEUE_ENABLE 1
+    #endif
+
+    #ifndef LOG_BACKEND_USB_ENABLED
+    #define LOG_BACKEND_USB_ENABLED 1
+    #endif
+#endif
+
 #endif

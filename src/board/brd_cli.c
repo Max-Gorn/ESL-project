@@ -1,9 +1,9 @@
 #include "brd_cli.h"
 
+#if ESTC_USB_CLI_ENABLED
+
 #include "app_error.h"
 #include "app_usbd.h"
-#include "app_usbd_core.h"
-#include "app_usbd_string_desc.h"
 #include "app_usbd_cdc_acm.h"
 #include "app_usbd_serial_num.h"
 
@@ -88,3 +88,17 @@ void brd_cli_process(void)
 {
     nrf_cli_process(&m_cli_cdc_acm);
 }
+
+#else
+
+#include "nrf_log.h"
+#include "nrf_log_backend_usb.h"
+
+void brd_cli_init(void) {}
+void brd_cli_start(void) {}
+
+void brd_cli_process(void)
+{
+    LOG_BACKEND_USB_PROCESS();
+}
+#endif

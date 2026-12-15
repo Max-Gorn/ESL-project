@@ -5704,9 +5704,6 @@
 // <i> Processing all events from the interrupt level adds requirement not to call any functions that modifies the USBD library state from the context higher than USB interrupt context.
 // <i> Functions that modify USBD state are functions for sleep, wakeup, start, stop, enable, and disable.
 //==========================================================
-#ifndef APP_USBD_CONFIG_EVENT_QUEUE_ENABLE
-#define APP_USBD_CONFIG_EVENT_QUEUE_ENABLE 0
-#endif
 // <o> APP_USBD_CONFIG_EVENT_QUEUE_SIZE - The size of the event queue.  <16-64> 
 
 
@@ -6844,10 +6841,6 @@
 // <q> NRF_CLI_ENABLED  - Enable/disable the CLI module.
  
 
-#ifndef NRF_CLI_ENABLED
-#define NRF_CLI_ENABLED 1
-#endif
-
 // <o> NRF_CLI_ARGC_MAX - Maximum number of parameters passed to the command handler. 
 #ifndef NRF_CLI_ARGC_MAX
 #define NRF_CLI_ARGC_MAX 12
@@ -6944,10 +6937,6 @@
 //==========================================================
 // <q> NRF_CLI_CDC_ACM_ENABLED  - Enable/disable the CLI CDC ACM module.
  
-
-#ifndef NRF_CLI_CDC_ACM_ENABLED
-#define NRF_CLI_CDC_ACM_ENABLED 1
-#endif
 
 // <o> NRF_CLI_CDC_ACM_COMM_INTERFACE - COMM interface number. 
 #ifndef NRF_CLI_CDC_ACM_COMM_INTERFACE
@@ -8855,7 +8844,7 @@
 
 // <e> NRF_LOG_BACKEND_UART_ENABLED - nrf_log_backend_uart - Log UART backend
 //==========================================================
-#ifndef NRF_LOG_BACKEND_UART_ENABLED
+#ifndef NRF_LOG_BACKEND_UART_ENABLED    
 #define NRF_LOG_BACKEND_UART_ENABLED 0
 #endif
 // <o> NRF_LOG_BACKEND_UART_TX_PIN - UART TX pin 
@@ -8900,9 +8889,6 @@
 
 // <e> LOG_BACKEND_USB_ENABLED - log_backend_usb - Log USB backend
 //==========================================================
-#ifndef LOG_BACKEND_USB_ENABLED
-#define LOG_BACKEND_USB_ENABLED 0
-#endif
 
 // <o> LOG_BACKEND_USB_TEMP_BUFFER_SIZE - Size of buffer for partially processed strings. 
 // <i> Size of the buffer is a trade-off between RAM usage and processing.

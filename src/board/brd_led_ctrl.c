@@ -90,30 +90,31 @@ void brd_led_ctrl_start_blink_led1(uint16_t repeat_count)
     pwm_start();
 }
 
-void brd_led_ctrl_set_hsv(utils_color_hsv_t *hsv_color)
+void brd_led_ctrl_set_rgb(utils_color_rgb_t *rgb_color)
 {
-    utils_color_rgb_t rgb = utils_color_hsv_to_rgb(hsv_color);
-
     // Validation
     // -------------------------------
-    if (hsv_color->saturation > 100U)
+    if (rgb_color->red > 255U)
     {
-        hsv_color->saturation = 100U;
+        rgb_color->red = 255U;
     }
 
-    if (hsv_color->value > 100U)
+    if (rgb_color->green > 255U)
     {
-        hsv_color->value = 100U;
+        rgb_color->green = 255U;
     }
 
-    hsv_color->hue %= 360U;
+    if (rgb_color->blue > 255U)
+    {
+        rgb_color->blue = 255U;
+    }
     // -------------------------------
 
     for (uint16_t i = 0; i < TOTAL_STEPS; i++)
     {
-        pwm_values[i].channel_1 = (rgb.red * PWM_TOP_VALUE) / 255U;
-        pwm_values[i].channel_2 = (rgb.green * PWM_TOP_VALUE) / 255U;
-        pwm_values[i].channel_3 = (rgb.blue * PWM_TOP_VALUE) / 255U;
+        pwm_values[i].channel_1 = (rgb_color->red * PWM_TOP_VALUE) / 255U;
+        pwm_values[i].channel_2 = (rgb_color->green * PWM_TOP_VALUE) / 255U;
+        pwm_values[i].channel_3 = (rgb_color->blue * PWM_TOP_VALUE) / 255U;
     }
 }
 

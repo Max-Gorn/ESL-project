@@ -23,6 +23,7 @@ SRC_FILES += \
   $(SDK_ROOT)/components/libraries/hardfault/hardfault_implementation.c \
   $(SDK_ROOT)/components/libraries/log/src/nrf_log_backend_serial.c \
   $(SDK_ROOT)/components/libraries/log/src/nrf_log_backend_uart.c \
+  $(SDK_ROOT)/components/libraries/log/src/nrf_log_backend_usb.c \
   $(SDK_ROOT)/components/libraries/log/src/nrf_log_frontend.c \
   $(SDK_ROOT)/components/libraries/log/src/nrf_log_default_backends.c \
   $(SDK_ROOT)/components/libraries/log/src/nrf_log_str_formatter.c \
@@ -69,7 +70,7 @@ SRC_FILES += \
   $(PROJ_DIR)/src/board/brd_led_ctrl.c \
   $(PROJ_DIR)/src/app/data_storage.c \
   $(PROJ_DIR)/src/utils/utils_color.c \
-  $(PROJ_DIR)/src/utils/utils_cmd.c \
+  $(PROJ_DIR)/src/utils/utils_cmds.c \
 
 # Include folders common to all targets
 INC_FOLDERS += \
@@ -143,6 +144,7 @@ OPT = -O3 -g3
 
 # C flags common to all targets
 CFLAGS += $(OPT)
+CFLAGS += -DESTC_USB_CLI_ENABLED=$(ESTC_USB_CLI_ENABLED)
 CFLAGS += -DUSE_APP_CONFIG
 CFLAGS += -DAPP_TIMER_V2
 CFLAGS += -DAPP_TIMER_V2_RTC1_ENABLED
