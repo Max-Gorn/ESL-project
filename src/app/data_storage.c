@@ -4,14 +4,14 @@
 #include "nrfx_nvmc.h"
 
 #define APP_DATA_PAGES_COUNT 3
-#define APP_DATA_ADDRESS (NRF_UICR->NRFFW[0] - APP_DATA_PAGES_COUNT * NRF_FICR->CODEPAGESIZE)
-#define VALIDATION_CODE 0x1382BA02
+#define APP_DATA_ADDRESS     (NRF_UICR->NRFFW[0] - APP_DATA_PAGES_COUNT * NRF_FICR->CODEPAGESIZE)
+#define VALIDATION_CODE      0x1382BA02
 
-typedef struct __attribute__((aligned(4))) {
-    uint32_t validation_region;
+typedef struct __attribute__((aligned(4)))
+{
+    uint32_t          validation_region;
     utils_color_hsv_t hsv;
 } flash_record_t;
-
 
 bool data_storage_load(utils_color_hsv_t *p_hsv)
 {
@@ -49,6 +49,5 @@ void data_storage_save(const utils_color_hsv_t *p_hsv)
 
     while (!nrfx_nvmc_write_done_check())
     {
-
     }
 }

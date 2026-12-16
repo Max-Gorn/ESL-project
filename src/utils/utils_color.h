@@ -6,8 +6,8 @@
 typedef struct __attribute__((aligned(4)))
 {
     uint16_t hue;
-    uint8_t saturation;
-    uint8_t value;
+    uint8_t  saturation;
+    uint8_t  value;
 } utils_color_hsv_t;
 
 typedef struct

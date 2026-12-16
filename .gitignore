@@ -17,4 +17,8 @@ _build
 # Dirs
 examples
 
+# Format
+.clang-format
+
+
 src_inc_for_makefile.txt

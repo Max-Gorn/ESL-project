@@ -1,25 +1,24 @@
 #include "utils_cmds.h"
 
-#if 1
+#if ESTC_USB_CLI_ENABLED
 #include <ctype.h>
 
 #include "nrf_cli.h"
 
-#include "utils_color.h"
 #include "brd_led_ctrl.h"
-
+#include "utils_color.h"
 
 /* Command handlers */
-static void cmd_rgb(nrf_cli_t const * p_cli, size_t argc, char **argv)
+static void cmd_rgb(nrf_cli_t const *p_cli, size_t argc, char **argv)
 {
     ASSERT(p_cli);
     ASSERT(p_cli->p_ctx && p_cli->p_iface && p_cli->p_name);
 
     /* options */
     static const nrf_cli_getopt_option_t m_rgb_opts[] = {
-        NRF_CLI_OPT("--red",   "-R", "Red [0-255]"),
+        NRF_CLI_OPT("--red", "-R", "Red [0-255]"),
         NRF_CLI_OPT("--green", "-G", "Green [0-255]"),
-        NRF_CLI_OPT("--blue",  "-B", "Blue [0-255]"),
+        NRF_CLI_OPT("--blue", "-B", "Blue [0-255]"),
     };
 
     if (nrf_cli_help_requested(p_cli))
@@ -45,7 +44,8 @@ static void cmd_rgb(nrf_cli_t const * p_cli, size_t argc, char **argv)
     {
         if (!strcmp(argv[i], "-R") || !strcmp(argv[i], "--red"))
         {
-            if (++i >= argc) {
+            if (++i >= argc)
+            {
                 nrf_cli_error(p_cli, "Missing value for %s", argv[i - 1]);
                 return;
             }
@@ -53,7 +53,8 @@ static void cmd_rgb(nrf_cli_t const * p_cli, size_t argc, char **argv)
         }
         else if (!strcmp(argv[i], "-G") || !strcmp(argv[i], "--green"))
         {
-            if (++i >= argc) {
+            if (++i >= argc)
+            {
                 nrf_cli_error(p_cli, "Missing value for %s", argv[i - 1]);
                 return;
             }
@@ -61,7 +62,8 @@ static void cmd_rgb(nrf_cli_t const * p_cli, size_t argc, char **argv)
         }
         else if (!strcmp(argv[i], "-B") || !strcmp(argv[i], "--blue"))
         {
-            if (++i >= argc) {
+            if (++i >= argc)
+            {
                 nrf_cli_error(p_cli, "Missing value for %s", argv[i - 1]);
                 return;
             }
@@ -76,20 +78,20 @@ static void cmd_rgb(nrf_cli_t const * p_cli, size_t argc, char **argv)
 
             if (argc == 3)
             {
-                rgb_color.red = (uint8_t)strtoul(argv[1], NULL, 0);
+                rgb_color.red   = (uint8_t)strtoul(argv[1], NULL, 0);
                 rgb_color.green = (uint8_t)strtoul(argv[2], NULL, 0);
             }
 
             if (argc == 4)
             {
-                rgb_color.red = (uint8_t)strtoul(argv[1], NULL, 0);
+                rgb_color.red   = (uint8_t)strtoul(argv[1], NULL, 0);
                 rgb_color.green = (uint8_t)strtoul(argv[2], NULL, 0);
-                rgb_color.blue = (uint8_t)strtoul(argv[3], NULL, 0);
+                rgb_color.blue  = (uint8_t)strtoul(argv[3], NULL, 0);
             }
             break;
         }
     }
-    
+
     *cmd_hsv_color = utils_color_rgb_to_hsv(&rgb_color);
 
     /* subcommands have their own handlers and they are not processed here */
@@ -98,16 +100,16 @@ static void cmd_rgb(nrf_cli_t const * p_cli, size_t argc, char **argv)
     nrf_cli_print(p_cli, "Color set to R=%d G=%d B=%d", rgb_color.red, rgb_color.green, rgb_color.blue);
 }
 
-static void cmd_hsv(nrf_cli_t const * p_cli, size_t argc, char **argv)
+static void cmd_hsv(nrf_cli_t const *p_cli, size_t argc, char **argv)
 {
     ASSERT(p_cli);
     ASSERT(p_cli->p_ctx && p_cli->p_iface && p_cli->p_name);
 
     /* options */
     static const nrf_cli_getopt_option_t m_hsv_opts[] = {
-        NRF_CLI_OPT("--hue",        "-H", "Hue [0-360]"),
+        NRF_CLI_OPT("--hue", "-H", "Hue [0-360]"),
         NRF_CLI_OPT("--saturation", "-S", "Saturation [0-100]"),
-        NRF_CLI_OPT("--value",      "-V", "Value [0-100]"),
+        NRF_CLI_OPT("--value", "-V", "Value [0-100]"),
     };
 
     if (nrf_cli_help_requested(p_cli))
@@ -126,7 +128,8 @@ static void cmd_hsv(nrf_cli_t const * p_cli, size_t argc, char **argv)
     {
         if (!strcmp(argv[i], "-H") || !strcmp(argv[i], "--hue"))
         {
-            if (++i >= argc) {
+            if (++i >= argc)
+            {
                 nrf_cli_error(p_cli, "Missing value for %s", argv[i - 1]);
                 return;
             }
@@ -134,7 +137,8 @@ static void cmd_hsv(nrf_cli_t const * p_cli, size_t argc, char **argv)
         }
         else if (!strcmp(argv[i], "-S") || !strcmp(argv[i], "--saturation"))
         {
-            if (++i >= argc) {
+            if (++i >= argc)
+            {
                 nrf_cli_error(p_cli, "Missing value for %s", argv[i - 1]);
                 return;
             }
@@ -142,7 +146,8 @@ static void cmd_hsv(nrf_cli_t const * p_cli, size_t argc, char **argv)
         }
         else if (!strcmp(argv[i], "-V") || !strcmp(argv[i], "--value"))
         {
-            if (++i >= argc) {
+            if (++i >= argc)
+            {
                 nrf_cli_error(p_cli, "Missing value for %s", argv[i - 1]);
                 return;
             }
@@ -157,15 +162,15 @@ static void cmd_hsv(nrf_cli_t const * p_cli, size_t argc, char **argv)
 
             if (argc == 3)
             {
-                cmd_hsv_color->hue = (uint16_t)strtoul(argv[1], NULL, 0);
+                cmd_hsv_color->hue        = (uint16_t)strtoul(argv[1], NULL, 0);
                 cmd_hsv_color->saturation = (uint8_t)strtoul(argv[2], NULL, 0);
             }
 
             if (argc == 4)
             {
-                cmd_hsv_color->hue = (uint16_t)strtoul(argv[1], NULL, 0);
+                cmd_hsv_color->hue        = (uint16_t)strtoul(argv[1], NULL, 0);
                 cmd_hsv_color->saturation = (uint8_t)strtoul(argv[2], NULL, 0);
-                cmd_hsv_color->value = (uint8_t)strtoul(argv[3], NULL, 0);
+                cmd_hsv_color->value      = (uint8_t)strtoul(argv[3], NULL, 0);
             }
             break;
         }
@@ -178,7 +183,7 @@ static void cmd_hsv(nrf_cli_t const * p_cli, size_t argc, char **argv)
     nrf_cli_print(p_cli, "Color set to H=%d S=%d V=%d", cmd_hsv_color->hue, cmd_hsv_color->saturation, cmd_hsv_color->value);
 }
 
-static void cmd_help(nrf_cli_t const * p_cli, size_t argc, char **argv)
+static void cmd_help(nrf_cli_t const *p_cli, size_t argc, char **argv)
 {
     if (nrf_cli_help_requested(p_cli))
     {
