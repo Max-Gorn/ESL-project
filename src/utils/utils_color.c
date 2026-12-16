@@ -23,12 +23,15 @@ utils_color_rgb_t utils_color_hsv_to_rgb(utils_color_hsv_t *hsv)
         return rgb;
     }
 
-    uint8_t  region    = hsv->hue / 60;                                // region number
-    uint16_t remainder = (hsv->hue % 60);                              // hue remainder
+    uint8_t  region    = hsv->hue / 60;   // region number
+    uint16_t remainder = (hsv->hue % 60); // hue remainder
 
-    uint32_t p = (uint32_t)hsv->value * (100 - hsv->saturation) * 255; // min brightness (white base level at saturation reduction)
-    uint32_t q = (uint32_t)hsv->value * (6000 - (uint32_t)hsv->saturation * remainder) * 255;        // decreasing channel
-    uint32_t t = (uint32_t)hsv->value * (6000 - (uint32_t)hsv->saturation * (60 - remainder)) * 255; // increasing channel
+    // min brightness (white base level at saturation reduction)
+    uint32_t p = (uint32_t)hsv->value * (100 - hsv->saturation) * 255;
+    // decreasing channel
+    uint32_t q = (uint32_t)hsv->value * (6000 - (uint32_t)hsv->saturation * remainder) * 255;
+    // increasing channel
+    uint32_t t = (uint32_t)hsv->value * (6000 - (uint32_t)hsv->saturation * (60 - remainder)) * 255;
 
     uint8_t v_255 = (uint8_t)(((uint32_t)hsv->value * 255 + 50) / 100);
     uint8_t p_255 = (uint8_t)((p + 5000) / 10000);

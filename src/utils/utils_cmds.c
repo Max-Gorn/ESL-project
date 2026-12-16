@@ -42,7 +42,7 @@ static void cmd_rgb(nrf_cli_t const *p_cli, size_t argc, char **argv)
 
     for (size_t i = 1; i < argc; i++)
     {
-        if (!strcmp(argv[i], "-R") || !strcmp(argv[i], "--red"))
+        S if (!strcmp(argv[i], "-R") || !strcmp(argv[i], "--red"))
         {
             if (++i >= argc)
             {
@@ -120,7 +120,13 @@ static void cmd_hsv(nrf_cli_t const *p_cli, size_t argc, char **argv)
 
     if (argc == 1)
     {
-        nrf_cli_print(p_cli, "H: %d\nS: %d\nV: %d", cmd_hsv_color->hue, cmd_hsv_color->saturation, cmd_hsv_color->value);
+        nrf_cli_print(
+            p_cli,
+            "H: %d\nS: %d\nV: %d",
+            cmd_hsv_color->hue,
+            cmd_hsv_color->saturation,
+            cmd_hsv_color->value
+        );
         return;
     }
 
@@ -180,7 +186,13 @@ static void cmd_hsv(nrf_cli_t const *p_cli, size_t argc, char **argv)
     // nrf_cli_error(p_cli, "%s: unknown parameter: %s", argv[0], argv[1]);
     utils_color_rgb_t rgb_color = utils_color_hsv_to_rgb(cmd_hsv_color);
     brd_led_ctrl_set_rgb(&rgb_color);
-    nrf_cli_print(p_cli, "Color set to H=%d S=%d V=%d", cmd_hsv_color->hue, cmd_hsv_color->saturation, cmd_hsv_color->value);
+    nrf_cli_print(
+        p_cli,
+        "Color set to H=%d S=%d V=%d",
+        cmd_hsv_color->hue,
+        cmd_hsv_color->saturation,
+        cmd_hsv_color->value
+    );
 }
 
 static void cmd_help(nrf_cli_t const *p_cli, size_t argc, char **argv)
