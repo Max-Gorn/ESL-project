@@ -78,25 +78,15 @@ void brd_cli_start(void)
     APP_ERROR_CHECK(ret);
 }
 
-void brd_cli_process(void)
-{
-    nrf_cli_process(&m_cli_cdc_acm);
-}
+void brd_cli_process(void) { nrf_cli_process(&m_cli_cdc_acm); }
 
 #else
 
 #include "nrf_log.h"
 #include "nrf_log_backend_usb.h"
 
-void brd_cli_init(void)
-{
-}
-void brd_cli_start(void)
-{
-}
+void brd_cli_init(void) {}
+void brd_cli_start(void) {}
 
-void brd_cli_process(void)
-{
-    LOG_BACKEND_USB_PROCESS();
-}
+void brd_cli_process(void) { LOG_BACKEND_USB_PROCESS(); }
 #endif

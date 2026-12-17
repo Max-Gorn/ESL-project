@@ -5,7 +5,7 @@
 #include <string.h>
 
 #include "nrfx_nvmc.h"
-
+#include "app_error.h"
 #include "data_color_cache.h"
 
 #define APP_DATA_PAGES_COUNT        3

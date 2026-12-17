@@ -1,4 +1,4 @@
-#if ESTC_USB_CLI_ENABLED
+#if 1
 #include <ctype.h>
 #include <stddef.h>
 
@@ -93,6 +93,22 @@ static void cmd_rgb(nrf_cli_t const *p_cli, size_t argc, char **argv)
         }
     }
 
+    if (rgb_color.red > 255)
+    {
+        nrf_cli_error(p_cli, "Wrong value %d", rgb_color.red);
+        return;
+    }
+    if (rgb_color.green > 255)
+    {
+        nrf_cli_error(p_cli, "Wrong value %d", rgb_color.green);
+        return;
+    }
+    if (rgb_color.blue > 255)
+    {
+        nrf_cli_error(p_cli, "Wrong value %d", rgb_color.blue);
+        return;
+    }
+
     hsv_color = utils_color_rgb_to_hsv(&rgb_color);
     data_color_cache_set_current(&hsv_color);
 
@@ -179,8 +195,22 @@ static void cmd_hsv(nrf_cli_t const *p_cli, size_t argc, char **argv)
         }
     }
 
-    /* subcommands have their own handlers and they are not processed here */
-    // nrf_cli_error(p_cli, "%s: unknown parameter: %s", argv[0], argv[1]);
+    if (hsv_color.hue > 360)
+    {
+        nrf_cli_error(p_cli, "Wrong value %d", hsv_color.hue);
+        return;
+    }
+    if (hsv_color.saturation > 100)
+    {
+        nrf_cli_error(p_cli, "Wrong value %d", hsv_color.saturation);
+        return;
+    }
+    if (hsv_color.value > 100)
+    {
+        nrf_cli_error(p_cli, "Wrong value %d", hsv_color.value);
+        return;
+    }
+
     utils_color_rgb_t rgb_color = utils_color_hsv_to_rgb(&hsv_color);
     brd_led_ctrl_set_rgb(&rgb_color);
     nrf_cli_print(p_cli, "Color set to H=%d S=%d V=%d", hsv_color.hue, hsv_color.saturation, hsv_color.value);
@@ -199,31 +229,26 @@ static void cmd_add_rgb_color(nrf_cli_t const *p_cli, size_t argc, char **argv)
         .green = (uint8_t)strtoul(argv[2], NULL, 0),
         .blue  = (uint8_t)strtoul(argv[3], NULL, 0),
     };
+
+    if (rgb_color.red > 255)
+    {
+        nrf_cli_error(p_cli, "Wrong value %d", rgb_color.red);
+        return;
+    }
+    if (rgb_color.green > 255)
+    {
+        nrf_cli_error(p_cli, "Wrong value %d", rgb_color.green);
+        return;
+    }
+    if (rgb_color.blue > 255)
+    {
+        nrf_cli_error(p_cli, "Wrong value %d", rgb_color.blue);
+        return;
+    }
     utils_color_hsv_t hsv_color = utils_color_rgb_to_hsv(&rgb_color);
 
-    switch (data_color_cache_add(argv[4], &hsv_color))
-    {
-        case DATA_COLOR_CACHE_ERROR_FULL:
-            nrf_cli_error(p_cli, "%s: color cache is full. You can use del_color <color_name>", argv[0]);
-            break;
-
-        case DATA_COLOR_CACHE_ERROR_NAME_TOO_LONG:
-            nrf_cli_error(
-                p_cli,
-                "%s: color name is too long (max length: %d)",
-                argv[0],
-                DATA_COLOR_MAX_NAME_STRING_LENGTH - 1
-            );
-            break;
-
-        case DATA_COLOR_CACHE_SUCCESS:
-            nrf_cli_print(p_cli, "Color added");
-            break;
-
-        default:
-            break;
-    }
-} //<r> <g> <b> <color_name>
+    process_add_color_ret_code(p_cli, argv[0], data_color_cache_add(argv[4], &hsv_color));
+}
 
 static void cmd_add_hsv_color(nrf_cli_t const *p_cli, size_t argc, char **argv)
 {
@@ -239,29 +264,24 @@ static void cmd_add_hsv_color(nrf_cli_t const *p_cli, size_t argc, char **argv)
         .value      = (uint8_t)strtoul(argv[3], NULL, 0),
     };
 
-    switch (data_color_cache_add(argv[4], &hsv_color))
+    if (hsv_color.hue > 360)
     {
-        case DATA_COLOR_CACHE_ERROR_FULL:
-            nrf_cli_error(p_cli, "%s: color cache is full. You can use del_color <color_name>", argv[0]);
-            break;
-
-        case DATA_COLOR_CACHE_ERROR_NAME_TOO_LONG:
-            nrf_cli_error(
-                p_cli,
-                "%s: color name is too long (max length: %d)",
-                argv[0],
-                DATA_COLOR_MAX_NAME_STRING_LENGTH - 1
-            );
-            break;
-
-        case DATA_COLOR_CACHE_SUCCESS:
-            nrf_cli_print(p_cli, "Color added");
-            break;
-
-        default:
-            break;
+        nrf_cli_error(p_cli, "Wrong value %d", hsv_color.hue);
+        return;
     }
-} //<h> <s> <v> <color_name>
+    if (hsv_color.saturation > 100)
+    {
+        nrf_cli_error(p_cli, "Wrong value %d", hsv_color.saturation);
+        return;
+    }
+    if (hsv_color.value > 100)
+    {
+        nrf_cli_error(p_cli, "Wrong value %d", hsv_color.value);
+        return;
+    }
+
+    process_add_color_ret_code(p_cli, argv[0], data_color_cache_add(argv[4], &hsv_color));
+}
 
 static void cmd_add_current_color(nrf_cli_t const *p_cli, size_t argc, char **argv)
 {
@@ -271,29 +291,38 @@ static void cmd_add_current_color(nrf_cli_t const *p_cli, size_t argc, char **ar
         return;
     }
 
-    switch (data_color_cache_add_current_to_list(argv[1]))
+    process_add_color_ret_code(p_cli, argv[0], data_color_cache_add_current_to_list(argv[1]));
+}
+
+static void process_add_color_ret_code(nrf_cli_t const *p_cli, char *command, data_color_cache_ret_code_t code)
+{
+    switch (code)
     {
         case DATA_COLOR_CACHE_ERROR_FULL:
-            nrf_cli_error(p_cli, "%s: color cache is full. You can use del_color <color_name>", argv[0]);
+            nrf_cli_error(p_cli, "%s: color cache is full. You can use del_color <color_name>", command);
             break;
 
         case DATA_COLOR_CACHE_ERROR_NAME_TOO_LONG:
             nrf_cli_error(
                 p_cli,
                 "%s: color name is too long (max length: %d)",
-                argv[0],
+                command,
                 DATA_COLOR_MAX_NAME_STRING_LENGTH - 1
             );
             break;
 
+        case DATA_COLOR_CACHE_ERROR_ALREADY_EXIST:
+            nrf_cli_error(p_cli, "%s: color with this name was already in list", command);
+            break;
+
         case DATA_COLOR_CACHE_SUCCESS:
-            nrf_cli_print(p_cli, "Added current color as %s", argv[1]);
+            nrf_cli_print(p_cli, "Color added");
             break;
 
         default:
             break;
     }
-} //<color_name>
+}
 
 static void cmd_del_color(nrf_cli_t const *p_cli, size_t argc, char **argv)
 {
@@ -308,8 +337,7 @@ static void cmd_del_color(nrf_cli_t const *p_cli, size_t argc, char **argv)
         nrf_cli_error(p_cli, "%s: color not found", argv[0]);
         return;
     }
-
-} //<color_name>
+}
 
 static void cmd_apply_color(nrf_cli_t const *p_cli, size_t argc, char **argv)
 {
@@ -325,11 +353,11 @@ static void cmd_apply_color(nrf_cli_t const *p_cli, size_t argc, char **argv)
         nrf_cli_error(p_cli, "%s: color not found", argv[0]);
         return;
     }
-    
+
     utils_color_rgb_t rgb_color = utils_color_hsv_to_rgb(&hsv_color);
     brd_led_ctrl_set_rgb(&rgb_color);
     nrf_cli_print(p_cli, "Color applied");
-} //<color_name>
+}
 
 static void cmd_list_colors(nrf_cli_t const *p_cli, size_t argc, char **argv)
 {
@@ -354,22 +382,28 @@ static void cmd_help(nrf_cli_t const *p_cli, size_t argc, char **argv)
     }
 
     nrf_cli_print(p_cli, "Command list:");
+    nrf_cli_print(p_cli, "  help: Print all commands");
     nrf_cli_print(p_cli, "  RGB <red> <green> <blue>: Set RGB color");
     nrf_cli_print(p_cli, "  HSV <hue> <saturation> <value>: Set HSV color");
-    nrf_cli_print(p_cli, "  help: Print all commands");
+    nrf_cli_print(p_cli, "  add_rgb_color <red> <green> <blue> <color_name>: Add RGB color to list");
+    nrf_cli_print(p_cli, "  add_hsv_color <hue> <saturation> <value> <color_name>: Add HSV color to list");
+    nrf_cli_print(p_cli, "  add_current_color <color_name>: Add current color to list");
+    nrf_cli_print(p_cli, "  del_color <color_name>: Delete color from list");
+    nrf_cli_print(p_cli, "  apply_color <color_name>: Apply color to LED");
+    nrf_cli_print(p_cli, "  list_colors: Print color list");
 }
 
 /**
  * @brief Command set array
  * */
+NRF_CLI_CMD_REGISTER(help, NULL, "Print all commands", cmd_help);
 NRF_CLI_CMD_REGISTER(RGB, NULL, "Set RGB color", cmd_rgb);
 NRF_CLI_CMD_REGISTER(HSV, NULL, "Set HSV color", cmd_hsv);
-NRF_CLI_CMD_REGISTER(help, NULL, "Print all commands", cmd_help);
-NRF_CLI_CMD_REGISTER(add_rgb_color, NULL, "Set RGB color", cmd_add_rgb_color);
-NRF_CLI_CMD_REGISTER(add_hsv_color, NULL, "Set RGB color", cmd_add_hsv_color);
-NRF_CLI_CMD_REGISTER(add_current_color, NULL, "Set RGB color", cmd_add_current_color);
-NRF_CLI_CMD_REGISTER(del_color, NULL, "Set RGB color", cmd_del_color);
-NRF_CLI_CMD_REGISTER(apply_color, NULL, "Set RGB color", cmd_apply_color);
-NRF_CLI_CMD_REGISTER(list_colors, NULL, "Set RGB color", cmd_list_colors);
+NRF_CLI_CMD_REGISTER(add_rgb_color, NULL, "Add RGB color to list", cmd_add_rgb_color);
+NRF_CLI_CMD_REGISTER(add_hsv_color, NULL, "Add HSV color to list", cmd_add_hsv_color);
+NRF_CLI_CMD_REGISTER(add_current_color, NULL, "Add current color to list", cmd_add_current_color);
+NRF_CLI_CMD_REGISTER(del_color, NULL, "Delete color from list", cmd_del_color);
+NRF_CLI_CMD_REGISTER(apply_color, NULL, "Apply color to LED", cmd_apply_color);
+NRF_CLI_CMD_REGISTER(list_colors, NULL, "Print color list", cmd_list_colors);
 
 #endif // ESTC_USB_CLI_ENABLED
