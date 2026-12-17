@@ -9,7 +9,7 @@
 #include "data_storage.h"
 
 static data_color_cache_k_v_pair color_list[DATA_COLOR_CACHE_SIZE];
-static size_t                    colors_count;
+static size_t                    colors_count = 0;
 static utils_color_hsv_t         current_color_hsv = {
     .hue        = COLOR_HSV_DEFAULT_HUE,
     .saturation = COLOR_HSV_DEFAULT_SATURATION,
@@ -20,8 +20,6 @@ static data_color_cache_err_t data_color_cache_find(const char *color_name, size
 
 void data_color_cache_init()
 {
-    colors_count = 0;
-
     if (data_storage_load_last_color_hsv(&current_color_hsv))
     {
         NRF_LOG_INFO("Loaded last color data from flash");

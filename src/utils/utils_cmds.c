@@ -1,4 +1,4 @@
-#if 1
+#if ESTC_USB_CLI_ENABLED
 #include <ctype.h>
 #include <stddef.h>
 

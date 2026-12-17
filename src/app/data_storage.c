@@ -11,7 +11,7 @@
 #define APP_DATA_PAGES_COUNT        3
 #define APP_DATA_ADDRESS            (NRF_UICR->NRFFW[0] - APP_DATA_PAGES_COUNT * NRF_FICR->CODEPAGESIZE)
 #define DATA_COLOR_HSV_ADDRESS      APP_DATA_ADDRESS
-#define DATA_COLOR_HSV_LIST_ADDRESS APP_DATA_ADDRESS + NRF_FICR->CODEPAGESIZE
+#define DATA_COLOR_HSV_LIST_ADDRESS (APP_DATA_ADDRESS + NRF_FICR->CODEPAGESIZE)
 #define MAGIC_CODE                  0x1382BA02
 
 typedef struct __attribute__((aligned(4)))
@@ -42,11 +42,6 @@ bool data_storage_load_last_color_hsv(utils_color_hsv_t *p_hsv)
 
 void data_storage_save_last_color_hsv(const utils_color_hsv_t *p_hsv)
 {
-    for (uint32_t i = 0; i < APP_DATA_PAGES_COUNT; i++)
-    {
-        nrfx_nvmc_page_erase(DATA_COLOR_HSV_ADDRESS + (i * NRF_FICR->CODEPAGESIZE));
-    }
-
     flash_record_color_hsv_t record;
     record.magic = MAGIC_CODE;
     memcpy(&record.hsv, p_hsv, sizeof(utils_color_hsv_t));
@@ -82,17 +77,12 @@ void data_storage_save_color_hsv_list(const data_color_cache_k_v_pair *p_list, s
     if (count > DATA_COLOR_CACHE_SIZE)
         count = DATA_COLOR_CACHE_SIZE;
 
-    for (uint32_t i = 0; i < APP_DATA_PAGES_COUNT; i++)
-    {
-        nrfx_nvmc_page_erase(DATA_COLOR_HSV_LIST_ADDRESS + (i * NRF_FICR->CODEPAGESIZE));
-    }
-
     flash_record_color_hsv_list_t record = {0};
     record.magic                         = MAGIC_CODE;
     record.count                         = count;
     memcpy(&record.pairs, p_list, count * sizeof(data_color_cache_k_v_pair));
 
-    uint32_t num_words = (sizeof(flash_record_color_hsv_list_t) + sizeof(uint32_t) - 1) / sizeof(uint32_t);
+    uint32_t num_words = sizeof(flash_record_color_hsv_list_t) / sizeof(uint32_t);
 
     nrfx_err_t err = nrfx_nvmc_page_erase(DATA_COLOR_HSV_LIST_ADDRESS);
     APP_ERROR_CHECK(err);
