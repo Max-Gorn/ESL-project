@@ -24,7 +24,12 @@ void data_color_cache_init()
 
     if (data_storage_load_last_color_hsv(&current_color_hsv))
     {
-        NRF_LOG_INFO("Loaded HSV data from flash");
+        NRF_LOG_INFO("Loaded last color data from flash");
+    };
+
+    if (data_storage_load_color_hsv_list(color_list, &colors_count))
+    {
+        NRF_LOG_INFO("Loaded color list from flash");
     };
 }
 
@@ -58,6 +63,8 @@ data_color_cache_err_t data_color_cache_add(const char *color_name, const utils_
     color_list[colors_count].hsv = *color_ptr;
     colors_count++;
 
+    data_storage_save_color_hsv_list(color_list, colors_count);
+
     return DATA_COLOR_CACHE_SUCCESS;
 }
 
@@ -77,6 +84,8 @@ data_color_cache_err_t data_color_cache_delete(const char *color_name)
         color_list[colors_count - 1] = (data_color_cache_k_v_pair){0};
         colors_count--;
     }
+
+    data_storage_save_color_hsv_list(color_list, colors_count);
 
     return result;
 }
