@@ -16,8 +16,8 @@
 #include "brd_button.h"
 #include "brd_cli.h"
 #include "brd_led_ctrl.h"
+#include "data_color_cache.h"
 #include "data_storage.h"
-#include "utils_cmds.h"
 #include "utils_color.h"
 
 #define MOD_STEP_TICKS APP_TIMER_TICKS(HSV_STEP_DELAY)
@@ -32,19 +32,16 @@ typedef enum
 
 APP_TIMER_DEF(step_timer_id);
 
+static utils_color_hsv_t hsv_color;
+
 static volatile bool step_flag              = false;
 static volatile bool double_click_detected  = false;
 static volatile bool button_is_long_pressed = false;
 
 static bool step_timer_running = false;
 
-static const uint32_t    leds[]     = LEDS_LIST;
-static input_mode_t      input_mode = HSV_INPUT_MODE_NO_INPUT;
-static utils_color_hsv_t hsv_color  = {
-    .hue        = HSV_DEFAULT_HUE,
-    .saturation = HSV_DEFAULT_SATURATION,
-    .value      = HSV_DEFAULT_VALUE,
-};
+static const uint32_t leds[]     = LEDS_LIST;
+static input_mode_t   input_mode = HSV_INPUT_MODE_NO_INPUT;
 
 static int8_t saturation_step = 1;
 static int8_t value_step      = 1;
@@ -98,11 +95,8 @@ static void setup(void)
 
     brd_led_ctrl_init();
 
-    if (data_storage_load(&hsv_color))
-    {
-        NRF_LOG_INFO("Loaded HSV data from flash");
-    };
-
+    data_color_cache_init();
+    hsv_color                   = data_color_cache_get_current();
     utils_color_rgb_t rgb_color = utils_color_hsv_to_rgb(&hsv_color);
     brd_led_ctrl_set_rgb(&rgb_color);
 
@@ -111,8 +105,6 @@ static void setup(void)
 
     brd_cli_init();
     brd_cli_start();
-
-    cmd_hsv_color = &hsv_color;
 }
 
 static void loop(void)
@@ -160,7 +152,7 @@ static void update_input_mode(void)
         case HSV_INPUT_MODE_NO_INPUT:
             NRF_LOG_INFO("Mode: no input");
             brd_led_ctrl_set_led1_brightness(INDICATION_NO_INPUT_BRIGHTNESS);
-            data_storage_save(&hsv_color);
+            data_storage_save_last_color_hsv(&hsv_color);
             NRF_LOG_INFO("Saved HSV data");
             NRF_LOG_INFO("-------------------------");
             log_hsv_data();
@@ -185,6 +177,8 @@ static void update_input_mode(void)
         default:
             break;
     }
+
+    data_color_cache_set_current(&hsv_color);
 }
 
 static void update_hsv(void)

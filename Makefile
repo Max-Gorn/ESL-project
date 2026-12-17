@@ -67,6 +67,7 @@ SRC_FILES += \
   $(PROJ_DIR)/src/board/brd_button.c \
   $(PROJ_DIR)/src/board/brd_cli.c \
   $(PROJ_DIR)/src/board/brd_led_ctrl.c \
+  $(PROJ_DIR)/src/app/data_color_cache.c \
   $(PROJ_DIR)/src/app/data_storage.c \
   $(PROJ_DIR)/src/utils/utils_color.c \
   $(PROJ_DIR)/src/utils/utils_cmds.c \

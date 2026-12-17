@@ -13,7 +13,7 @@ typedef struct __attribute__((aligned(4)))
     utils_color_hsv_t hsv;
 } flash_record_t;
 
-bool data_storage_load(utils_color_hsv_t *p_hsv)
+bool data_storage_load_last_color_hsv(utils_color_hsv_t *p_hsv)
 {
     const flash_record_t *p_flash = (const flash_record_t *)APP_DATA_ADDRESS;
 
@@ -26,7 +26,7 @@ bool data_storage_load(utils_color_hsv_t *p_hsv)
     return false;
 }
 
-void data_storage_save(const utils_color_hsv_t *p_hsv)
+void data_storage_save_last_color_hsv(const utils_color_hsv_t *p_hsv)
 {
     for (uint32_t i = 0; i < APP_DATA_PAGES_COUNT; i++)
     {

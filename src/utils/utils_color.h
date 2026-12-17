@@ -17,7 +17,7 @@ typedef struct
     uint8_t blue;
 } utils_color_rgb_t;
 
-utils_color_rgb_t utils_color_hsv_to_rgb(utils_color_hsv_t *hsv);
-utils_color_hsv_t utils_color_rgb_to_hsv(utils_color_rgb_t *hsv);
+utils_color_rgb_t utils_color_hsv_to_rgb(const utils_color_hsv_t *hsv);
+utils_color_hsv_t utils_color_rgb_to_hsv(const utils_color_rgb_t *rgb);
 
 #endif // UTILS_COLOR_H

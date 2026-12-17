@@ -2,17 +2,9 @@
 
 #include <stdint.h>
 
-utils_color_rgb_t utils_color_hsv_to_rgb(utils_color_hsv_t *hsv)
+utils_color_rgb_t utils_color_hsv_to_rgb(const utils_color_hsv_t *hsv)
 {
     utils_color_rgb_t rgb = {0, 0, 0};
-
-    // Validation
-    if (hsv->hue >= 360)
-        hsv->hue %= 360;
-    if (hsv->saturation > 100)
-        hsv->saturation = 100;
-    if (hsv->value > 100)
-        hsv->value = 100;
 
     if (hsv->saturation == 0)
     {
@@ -80,7 +72,7 @@ utils_color_rgb_t utils_color_hsv_to_rgb(utils_color_hsv_t *hsv)
     return rgb;
 }
 
-utils_color_hsv_t utils_color_rgb_to_hsv(utils_color_rgb_t *rgb)
+utils_color_hsv_t utils_color_rgb_to_hsv(const utils_color_rgb_t *rgb)
 {
     utils_color_hsv_t hsv = {0, 0, 0};
 
