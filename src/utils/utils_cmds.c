@@ -42,7 +42,7 @@ static void cmd_rgb(nrf_cli_t const *p_cli, size_t argc, char **argv)
 
     for (size_t i = 1; i < argc; i++)
     {
-        S if (!strcmp(argv[i], "-R") || !strcmp(argv[i], "--red"))
+        if (!strcmp(argv[i], "-R") || !strcmp(argv[i], "--red"))
         {
             if (++i >= argc)
             {
